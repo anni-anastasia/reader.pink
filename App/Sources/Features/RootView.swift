@@ -1,3 +1,5 @@
+import ReaderAudio
+import ReaderStore
 import SwiftUI
 
 struct RootView: View {
@@ -47,14 +49,20 @@ struct RootView: View {
 }
 
 #if DEBUG
-    /// Debug-only launch arguments for simulator proofs, e.g. `-debug.import /path/book.epub -debug.open YES`.
+    /// Used by the UI tests: `-debug.import /path/book.epub` starts with an empty library and imports the book.
     enum DebugLaunch {
-        static var opensFirstBook: Bool { UserDefaults.standard.bool(forKey: "debug.open") }
+        static var importPath: String? { UserDefaults.standard.string(forKey: "debug.import") }
+
+        @MainActor static func environment() throws -> AppEnvironment {
+            let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let defaults = UserDefaults(suiteName: base.lastPathComponent) ?? .standard
+            return AppEnvironment(
+                database: try .open(at: base.appendingPathComponent("store.sqlite")), files: AppFiles(base: base),
+                settings: ReaderSettings(defaults: defaults), renderer: SystemSpeechRenderer(), defaults: defaults)
+        }
         @MainActor static func importIfRequested(env: AppEnvironment) async {
-            guard let path = UserDefaults.standard.string(forKey: "debug.import"),
-                (try? await env.library.books().isEmpty) == true
-            else { return }
-            await env.importFiles([URL(fileURLWithPath: path)])
+            guard let importPath else { return }
+            await env.importFiles([URL(fileURLWithPath: importPath)])
         }
     }
 #endif

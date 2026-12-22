@@ -103,9 +103,6 @@ struct LibraryView: View {
             collections = try await env.library.collections()
             if let id = collectionId, !collections.contains(where: { $0.id == id }) { collectionId = nil }
             books = try await env.library.books(in: collectionId)
-            #if DEBUG
-                if DebugLaunch.opensFirstBook, openBook == nil { openBook = books?.first }
-            #endif
         } catch {
             env.alert = AppAlert(title: localized("error.title"), message: error.localizedDescription)
         }

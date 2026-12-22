@@ -40,6 +40,9 @@ final class AppEnvironment {
     }
 
     static func live() throws -> AppEnvironment {
+        #if DEBUG
+            if DebugLaunch.importPath != nil { return try DebugLaunch.environment() }
+        #endif
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         ).appendingPathComponent("reader.pink", isDirectory: true)

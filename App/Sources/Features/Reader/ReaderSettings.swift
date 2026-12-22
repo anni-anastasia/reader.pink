@@ -113,6 +113,8 @@ struct ReaderStyle: Codable, Equatable {
               hyphens: manual !important; break-after: avoid; }
             a { color: \(Self.hex(accent)) !important; text-decoration: none; }
             img { max-width: 100% !important; height: auto; object-fit: contain; break-inside: avoid; }
+            .reader-image img { display: block; margin: 0 auto !important; width: 100% !important;
+              height: \(max(100, size.height - 32))px !important; }
             pre { white-space: pre-wrap; }
             table { font-size: 0.85em; }
             \(family)

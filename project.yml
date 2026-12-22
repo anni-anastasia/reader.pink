@@ -86,6 +86,8 @@ targets:
     platform: iOS
     sources:
       - App/Tests
+      - path: Packages/ReaderCore/Tests/ReaderAudioTests/Fixtures/kapitel.m4b
+        buildPhase: resources
     dependencies:
       - target: ReaderPink
     settings:
@@ -94,6 +96,22 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/ReaderPink.app/ReaderPink
         BUNDLE_LOADER: $(TEST_HOST)
+
+  # Taps through the app and attaches screenshots.
+  ReaderPinkUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/UITests
+      - path: App/Tests/Fixtures/sample.epub
+        buildPhase: resources
+    dependencies:
+      - target: ReaderPink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pink.reader.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ReaderPink
 
 schemes:
   ReaderPink:
@@ -104,6 +122,7 @@ schemes:
       gatherCoverageData: true
       targets:
         - ReaderPinkTests
+        - ReaderPinkUITests
         - package: ReaderCore/ReaderModelsTests
         - package: ReaderCore/ReaderTextTests
         - package: ReaderCore/ReaderEPUBTests

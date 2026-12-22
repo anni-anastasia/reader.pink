@@ -225,6 +225,40 @@ private final class SilentRenderer: PartRendering {
         env.player.close()
     }
 
+    @Test func importsAndPlaysAnM4B() async throws {
+        let world = try await World()
+        let env = world.env
+        let file = try #require(Bundle(for: BundleMarker.self).url(forResource: "kapitel", withExtension: "m4b"))
+        await env.importFiles([file])
+        #expect(env.alert == nil)
+        let item = try #require(try await env.audio.audiobooks().first)
+        #expect(item.kind == .imported)
+        let tracks = try await env.audio.tracks(audiobookId: item.id)
+        #expect(tracks.count > 1)
+        #expect(await env.player.open(item))
+        env.player.play()
+        try await wait("playback") { env.player.time > 0.2 || env.player.index > 0 }
+        env.player.close()
+        await env.delete(item)
+        #expect(!FileManager.default.fileExists(atPath: env.files.audioDirectory(item.id).path))
+    }
+
+    @Test func exportsGeneratedChapters() async throws {
+        let world = try await World()
+        let env = world.env
+        try await env.generation.create(book: world.book, voice: voice, rate: 1)
+        let item = try #require(try await env.audio.audiobooks().first)
+        try await wait("generation") { !env.generation.isActive(item.id) }
+        let track = try #require(try await env.audio.tracks(audiobookId: item.id).first)
+        let parts = try await env.audio.parts(trackId: track.id)
+        let out = world.base.appendingPathComponent("out.m4a")
+        try await AudioComposer.export(
+            parts: parts.map { env.files.audioDirectory(item.id).appendingPathComponent($0.fileName) },
+            title: track.title, album: item.title, author: item.author, trackNumber: 1, trackCount: 3, to: out)
+        let duration = try await AVURLAsset(url: out).load(.duration).seconds
+        #expect(abs(duration - track.duration) < 0.5)
+    }
+
     @Test func realGermanVoiceRenders() async throws {
         guard let best = VoiceCatalog.best(for: "de", preferred: nil) else { return }
         let world = try await World(renderer: SystemSpeechRenderer())

@@ -49,7 +49,7 @@ struct PlayerView: View {
             VStack(spacing: Spacing.l) {
                 CoverView(
                     url: player.audiobook.flatMap(env.files.cover), title: player.audiobook?.title ?? "",
-                    symbol: "headphones"
+                    symbol: "headphones", contentMode: .fit
                 )
                 .aspectRatio(1, contentMode: .fit).clipShape(.rect(cornerRadius: 16)).shadow(radius: 12, y: 6)
                 .frame(maxWidth: 340)

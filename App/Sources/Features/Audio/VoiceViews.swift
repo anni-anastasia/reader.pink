@@ -104,7 +104,7 @@ struct GenerateView: View {
                 }
                 Section("voice.title") { VoicePicker(language: book.effectiveLanguage, selection: $voiceId) }
             }
-            .navigationTitle("audio.generate")
+            .navigationTitle("audio.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }

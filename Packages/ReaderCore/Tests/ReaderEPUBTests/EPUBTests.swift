@@ -196,7 +196,7 @@ struct Fixture {
         #expect(open.package.spine.map(\.length) == [10, 4])
         #expect(open.package.toc.first?.title == "Kapitel & 1")
         #expect(open.package.toc.count == (version == 3 ? 4 : 2))
-        #expect(open.chapterTitle(spineIndex: 0)?.isEmpty == false)
+        #expect(open.chapterTitle(spineIndex: 1) == "Kapitel & 2")
         let url = try #require(open.url(forSpine: 1))
         #expect(open.spineIndex(for: url) == 1)
         #expect(open.progress(spineIndex: 1, lengthBefore: 4) == 1)
@@ -209,6 +209,15 @@ struct Fixture {
         let text = "<p>Der alte Mann ging langsam über die Straße und dachte an seine Kindheit im Dorf.</p>"
         try Fixture.book(language: nil, chapters: [String(repeating: text, count: 8)]).write(to: source)
         #expect(try importer.importBook(from: source).language.hasPrefix("de"))
+    }
+
+    @Test func englishLicenseDoesNotOverruleAGermanBook() throws {
+        let german = "<p>Der alte Mann ging langsam über die Straße und dachte an seine Kindheit im Dorf.</p>"
+        let license = "<p>You may copy it, give it away or re-use it under the terms of the license included.</p>"
+        let body = String(repeating: german, count: 200)
+        try Fixture.book(chapters: [String(repeating: license, count: 5) + body, String(repeating: license, count: 60)])
+            .write(to: source)
+        #expect(try importer.importBook(from: source).language == "de")
     }
 
     @Test func rejectsDRMButNotObfuscatedFonts() throws {
@@ -253,4 +262,27 @@ struct Fixture {
     ("@font-face{font-family:x12px;src:url(a12px.ttf)}", "@font-face{font-family:x12px;src:url(a12px.ttf)}"),
 ]) func publisherFontSizesBecomeRelative(css: String, expected: String) {
     #expect(PublisherCSS.scalable(css) == expected)
+}
+
+/// Optional check with real books: `READER_BOOKS=/folder swift test --filter realBooks`.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["READER_BOOKS"] != nil))
+func realBooksParseConsistently() throws {
+    let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["READER_BOOKS"] ?? "")
+    let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: out) }
+    for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    where file.pathExtension == "epub" {
+        let start = Date()
+        let book = try EPUBImporter(booksDirectory: out).importBook(from: file)
+        let open = try EPUBBook(directory: out.appendingPathComponent(book.id), language: book.language)
+        print(
+            "BOOK", file.lastPathComponent, "|", book.title, "|", book.author, "|", book.language, "| cover",
+            book.coverFile ?? "-", "| spine", open.package.spine.count, "toc", open.package.toc.count, "chars",
+            open.totalLength, "| \(Date().timeIntervalSince(start)) s")
+        for index in open.package.spine.indices {
+            let chapter = try open.chapter(index)
+            let dom = try DOMText.read(chapter.html)
+            #expect(chapter.text.blocks.allSatisfy { dom[$0.index] == $0.text }, "\(file.lastPathComponent) \(index)")
+        }
+    }
 }

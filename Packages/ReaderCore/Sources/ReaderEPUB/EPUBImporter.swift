@@ -34,8 +34,7 @@ public struct EPUBImporter: Sendable {
         var package = try PackageReader(files: files).read()
 
         // One pass over all chapters: lengths for progress plus a sample from the middle for language detection.
-        var sample = ""
-        let middle = package.spine.count / 3
+        var sample = TextSample()
         for i in package.spine.indices {
             try Task.checkCancellation()
             guard let data = files.data(at: package.spine[i].path) else { throw EPUBError.damaged }
@@ -44,8 +43,7 @@ public struct EPUBImporter: Sendable {
             if package.spine[i].title == nil {
                 package.spine[i].title = chapter.text.title.map { String($0.prefix(120)) }
             }
-            if i == middle { sample = String(sample.suffix(1000)) }
-            for block in chapter.text.blocks where sample.utf8.count < 6000 { sample += block.text + "\n" }
+            for block in chapter.text.blocks { sample.add(block.text) }
         }
 
         let title = package.title.isEmpty ? source.deletingPathExtension().lastPathComponent : package.title
@@ -59,7 +57,7 @@ public struct EPUBImporter: Sendable {
         try fm.moveItem(at: staging, to: booksDirectory.appendingPathComponent(id, isDirectory: true))
         return Book(
             id: id, title: title, author: package.author,
-            language: LanguageDetector.resolve(declared: package.declaredLanguage, sample: sample),
+            language: LanguageDetector.resolve(declared: package.declaredLanguage, sample: sample.text),
             coverFile: coverFile)
     }
 
@@ -106,5 +104,24 @@ public struct EPUBImporter: Sendable {
         let methods = MarkupParser.parse(data, mode: .xml).descendants("encrypteddata")
             .compactMap { $0.first("encryptionmethod")?.attribute("algorithm")?.lowercased() }
         if methods.contains(where: { !Self.fontAlgorithms.contains($0) }) { throw EPUBError.drmProtected }
+    }
+}
+
+/// Snippets spread evenly over a text of unknown length, so that license pages or a foreign preface don't decide the
+/// language of the book.
+struct TextSample {
+    private var snippets: [String] = []
+    private var stride = 1
+    private var seen = 0
+    var text: String { snippets.joined(separator: "\n") }
+
+    mutating func add(_ block: String) {
+        defer { seen += 1 }
+        guard seen % stride == 0 else { return }
+        snippets.append(String(block.prefix(200)))
+        if snippets.count >= 128 {
+            snippets = snippets.enumerated().filter { $0.offset % 2 == 0 }.map(\.element)
+            stride *= 2
+        }
     }
 }

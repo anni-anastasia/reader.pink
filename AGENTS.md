@@ -1,0 +1,29 @@
+# AGENTS.md — reader.pink
+
+iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and listening to audiobooks (imported, or generated on the device from an EPUB). Read `docs/PLAN.md` for architecture and status.
+
+## Hard rules
+- Names: display `reader.pink`, target `ReaderPink`, bundle `pink.reader.app`, package `Packages/ReaderCore`.
+- Never edit the `.xcodeproj`: edit `project.yml`, then run `xcodegen generate`.
+- No SwiftUI/UIKit imports in `Packages/`. Views, view models, and WebKit/AVPlayer adapters live in `App/`.
+- **Text offsets are UTF-16 and must match between `TextBlock.text` and the DOM.** Any change to `ChapterParser` or `reader.js` must keep `domTextMatchesParsedText` green; positions, highlights, search, and read-along all depend on it.
+- Book content is untrusted: page JavaScript stays disabled, remote loads stay blocked, app scripts run in the isolated `reader` content world.
+- No network access and no telemetry.
+- Dependencies need a row in `docs/LICENSES.md` first and their license text in `App/Resources/Acknowledgements`. No GPL/LGPL/AGPL.
+- Never edit a shipped migration; add a new one plus a test migrating from the previous version.
+- Strings: edit `scripts/strings.tsv` (key, English, German), then run `scripts/strings.py`. Never edit `Localizable.xcstrings` by hand.
+- After every change: 0 errors, 0 warnings, tests green. Report red results honestly.
+
+## Simulator safety (a kernel panic happened on this Mac, 2026-11-15)
+- Prefer package tests on the macOS host. Run `xcrun simctl shutdown all` before and after simulator runs and use only `iPhone 17`. `xcodebuild build` is always safe.
+
+## Commands
+```sh
+scripts/verify.sh            # strings → lint → package build+tests → xcodegen → app build, tests, UI tests (iPhone 17)
+scripts/verify.sh --no-sim   # same, but only builds the app
+swift test --package-path Packages/ReaderCore [--filter ReaderEPUBTests]
+READER_BOOKS=/folder/with/epubs swift test --package-path Packages/ReaderCore --filter realBooks   # check real books
+scripts/make_sample.py       # rebuilds the sample EPUB used by the app tests
+```
+- `ReaderAudioTests` render real speech and need the macOS voices Anna, Samantha, and Eddy (German).
+- `App/UITests` taps through the German interface and attaches screenshots to the result bundle.

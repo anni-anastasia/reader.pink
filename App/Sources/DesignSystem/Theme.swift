@@ -79,12 +79,13 @@ struct CoverView: View {
     let url: URL?
     let title: String
     var symbol = "book.closed"
+    var contentMode = ContentMode.fill
     @State private var image: UIImage?
 
     var body: some View {
         ZStack {
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
             } else {
                 LinearGradient(
                     colors: [Color.accentColor.opacity(0.75), Color.accentColor.opacity(0.4)], startPoint: .top,

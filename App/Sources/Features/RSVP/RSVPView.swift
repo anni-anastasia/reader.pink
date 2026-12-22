@@ -129,6 +129,8 @@ struct RSVPView: View {
     @Environment(\.scenePhase) private var phase
     @State private var model: RSVPModel?
     @State private var showsSettings = false
+    @Environment(\.verticalSizeClass) private var verticalSize
+    private var contextHeight: CGFloat { verticalSize == .compact ? 70 : 280 }
     let reader: ReaderModel
     let onClose: (Locator) -> Void
 
@@ -146,7 +148,9 @@ struct RSVPView: View {
                     header(model)
                     Spacer(minLength: 0)
                     word(model, palette)
-                    if model.isPlaying { Spacer(minLength: 0) } else { context(model, palette) }
+                    // Same height in both states, so the word stays put when pausing.
+                    Group { if model.isPlaying { Color.clear } else { context(model, palette) } }.frame(
+                        height: contextHeight)
                     controls(model)
                 }
                 .contentShape(.rect)
@@ -237,7 +241,6 @@ struct RSVPView: View {
             .onAppear { proxy.scrollTo(model.locator.blockIndex, anchor: .center) }
             .onChange(of: model.locator.blockIndex) { proxy.scrollTo(model.locator.blockIndex, anchor: .center) }
         }
-        .frame(maxHeight: 280)
     }
 
     private func marked(_ block: TextBlock, _ frame: RSVPFrame?) -> AttributedString {

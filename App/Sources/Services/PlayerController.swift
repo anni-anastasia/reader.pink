@@ -213,7 +213,9 @@ final class PlayerController {
         updateNowPlaying()
     }
 
-    private func finishedTrack() async {
+    private func finishedTrack(_ finished: Int) async {
+        // The clock and the end-of-file notification can both report the same ending.
+        guard finished == index else { return }
         if sleepTimer == .endOfChapter {
             sleepTimer = .off
             pause()
@@ -252,7 +254,8 @@ final class PlayerController {
             return
         }
         if track.fileName != nil, time >= track.duration, index + 1 < tracks.count || sleepTimer == .endOfChapter {
-            Task { await finishedTrack() }
+            let finished = index
+            Task { await finishedTrack(finished) }
         } else if Date().timeIntervalSince(lastSave) > 5 {
             savePosition()
         }
@@ -291,7 +294,8 @@ final class PlayerController {
             let ended = (note.object as? AVPlayerItem).map(ObjectIdentifier.init)
             MainActor.assumeIsolated {
                 guard let self, let item = self.player.currentItem, ObjectIdentifier(item) == ended else { return }
-                Task { await self.finishedTrack() }
+                let finished = self.index
+                Task { await self.finishedTrack(finished) }
             }
         }
         center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {

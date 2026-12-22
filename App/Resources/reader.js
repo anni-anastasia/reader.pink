@@ -147,6 +147,7 @@
     const root = document.documentElement;
     root.classList.toggle('reader-paged', cfg.paged);
     root.classList.toggle('reader-focus', cfg.focus);
+    root.classList.toggle('reader-image', !document.querySelector('[data-b]') && document.images.length === 1);
     let footer = document.getElementById('reader-footer');
     if (footer) footer.remove();
     if (!cfg.paged && cfg.nextLabel) {
@@ -193,6 +194,8 @@
 
   function mark(name, block, start, end) {
     if (block === null) { CSS.highlights.delete(name); return null; }
+    // Replacing an entry leaves the old words painted in WebKit; deleting repaints them.
+    CSS.highlights.delete(name);
     const r = makeRange(block, start, block, end);
     if (!r) return null;
     const h = new Highlight(r);

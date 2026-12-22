@@ -75,9 +75,10 @@ public struct EPUBBook: Sendable {
         return (last, 1)
     }
 
-    /// TOC entry that contains the given spine position (by spine item only).
+    /// Title of the chapter a spine item belongs to: its first TOC entry, or the last one before it.
     public func chapterTitle(spineIndex: Int) -> String? {
-        package.toc.last { $0.spineIndex <= spineIndex }?.title ?? package.spine[safe: spineIndex]?.title
+        package.toc.first { $0.spineIndex == spineIndex }?.title
+            ?? package.toc.last { $0.spineIndex < spineIndex }?.title ?? package.spine[safe: spineIndex]?.title
     }
 }
 
