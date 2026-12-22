@@ -2,7 +2,7 @@ import Foundation
 
 /// Half-open range of UTF-16 code units inside one block's text. UTF-16 because JavaScript, NSString,
 /// and AVSpeechSynthesizer all count that way, so no conversion happens at any boundary.
-public struct TextRange: Codable, Hashable, Sendable {
+public struct TextSpan: Codable, Hashable, Sendable {
     public var start: Int
     public var end: Int
     public var length: Int { end - start }
@@ -39,9 +39,9 @@ public enum BlockKind: String, Codable, Sendable { case heading, paragraph, pref
 
 /// A passage marked with `xml:lang`/`lang` that differs from its surroundings.
 public struct LanguageRun: Codable, Hashable, Sendable {
-    public var range: TextRange
+    public var range: TextSpan
     public var language: String
-    public init(range: TextRange, language: String) {
+    public init(range: TextSpan, language: String) {
         self.range = range
         self.language = language
     }
@@ -57,12 +57,12 @@ public struct TextBlock: Codable, Hashable, Sendable, Identifiable {
     public var language: String?
     public var languageRuns: [LanguageRun]
     /// Text that is shown but not spoken or flashed (footnote references).
-    public var silentRanges: [TextRange]
+    public var silentRanges: [TextSpan]
     public var id: Int { index }
 
     public init(
         index: Int, text: String, kind: BlockKind = .paragraph, language: String? = nil,
-        languageRuns: [LanguageRun] = [], silentRanges: [TextRange] = []
+        languageRuns: [LanguageRun] = [], silentRanges: [TextSpan] = []
     ) {
         self.index = index
         self.text = text
@@ -90,8 +90,8 @@ public struct SpokenMark: Codable, Hashable, Sendable {
     /// Seconds from the start of the part.
     public var time: Double
     public var blockIndex: Int
-    public var range: TextRange
-    public init(time: Double, blockIndex: Int, range: TextRange) {
+    public var range: TextSpan
+    public init(time: Double, blockIndex: Int, range: TextSpan) {
         self.time = time
         self.blockIndex = blockIndex
         self.range = range
