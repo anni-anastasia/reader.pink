@@ -8,22 +8,48 @@ import SwiftUI
 @Observable
 @MainActor
 final class VoicePreview {
+    private(set) var loading: String?
     private let synthesizer = AVSpeechSynthesizer()
+    private var player: AVAudioPlayer?
+    private var task: Task<Void, Never>?
 
     func play(_ voice: Voice) {
-        synthesizer.stopSpeaking(at: .immediate)
+        stop()
         let isGerman = voice.language.hasPrefix("de")
         let text =
             isGerman
             ? "Es war spät am Abend, als sie über die Brücke in die alte Stadt kam."
             : voice.language.hasPrefix("en")
-                ? "It was late in the evening when she crossed the bridge into the old town." : voice.name
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(identifier: voice.id)
+                ? "It was late in the evening when she crossed the bridge into the old town." : AppVoices.name(voice)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        synthesizer.speak(utterance)
+        guard AppVoices.isNeural(voice.id) else {
+            let utterance = AVSpeechUtterance(string: text)
+            utterance.voice = AVSpeechSynthesisVoice(identifier: voice.id)
+            synthesizer.speak(utterance)
+            return
+        }
+        loading = voice.id
+        task = Task {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4a")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let segment = SpeechSegment(
+                blockIndex: 0, range: TextSpan(start: 0, end: text.utf16.count), text: text, language: voice.language)
+            let rendered = try? await AppVoices.renderer.render(
+                SpeechPart(index: 0, segments: [segment]), voiceId: voice.id, rate: 1, to: url)
+            guard !Task.isCancelled else { return }
+            loading = nil
+            guard rendered != nil, let data = try? Data(contentsOf: url) else { return }
+            player = try? AVAudioPlayer(data: data)
+            player?.play()
+        }
     }
-    func stop() { synthesizer.stopSpeaking(at: .immediate) }
+
+    func stop() {
+        task?.cancel()
+        loading = nil
+        player?.stop()
+        synthesizer.stopSpeaking(at: .immediate)
+    }
 }
 
 struct VoicePicker: View {
@@ -43,20 +69,21 @@ struct VoicePicker: View {
                             Image(systemName: selection == voice.id ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(Color.accentColor)
                             VStack(alignment: .leading) {
-                                Text(verbatim: voice.name)
-                                Text(
-                                    verbatim:
-                                        "\(languageName(voice.language)) · \(localized("voice.quality.\(voice.quality.rawValue)"))"
-                                )
-                                .font(.caption).foregroundStyle(.secondary)
+                                Text(verbatim: AppVoices.name(voice))
+                                Text(verbatim: AppVoices.detail(voice))
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                         }
                         .contentShape(.rect)
                     }
                     .accessibilityAddTraits(selection == voice.id ? .isSelected : [])
-                    Button("voice.preview", systemImage: "speaker.wave.2") { preview.play(voice) }
-                        .labelStyle(.iconOnly).foregroundStyle(Color.accentColor)
+                    if preview.loading == voice.id {
+                        ProgressView()
+                    } else {
+                        Button("voice.preview", systemImage: "speaker.wave.2") { preview.play(voice) }
+                            .labelStyle(.iconOnly).foregroundStyle(Color.accentColor)
+                    }
                 }
                 .buttonStyle(.plain)
             }
@@ -77,8 +104,8 @@ struct VoicePicker: View {
     }
 
     private func reload() {
-        voices = VoiceCatalog.voices(for: language)
-        selection = VoiceCatalog.best(for: language, preferred: selection)?.id
+        voices = AppVoices.voices(for: language)
+        selection = AppVoices.best(for: language, preferred: selection)?.id
     }
 }
 
@@ -95,7 +122,7 @@ struct GenerateView: View {
             Form {
                 Section {
                     LabeledContent("book.language", value: languageName(book.effectiveLanguage))
-                    Stepper(value: $rate, in: 0.7...1.6, step: 0.1) {
+                    Stepper(value: $rate, in: AppVoices.rates(voiceId), step: 0.1) {
                         LabeledContent(
                             "generate.rate", value: "\(rate.formatted(.number.precision(.fractionLength(1))))×")
                     }
@@ -112,6 +139,10 @@ struct GenerateView: View {
                     Button("generate.start", action: start).disabled(voiceId == nil || isStarting)
                 }
             }
+            .onChange(of: voiceId) {
+                let rates = AppVoices.rates(voiceId)
+                rate = min(max(rate, rates.lowerBound), rates.upperBound)
+            }
             .onAppear {
                 if voiceId == nil {
                     voiceId = book.voiceId ?? env.settings.voices[String(book.effectiveLanguage.prefix(2))]
@@ -121,7 +152,7 @@ struct GenerateView: View {
     }
 
     private func start() {
-        guard let voice = VoiceCatalog.best(for: book.effectiveLanguage, preferred: voiceId) else { return }
+        guard let voice = AppVoices.best(for: book.effectiveLanguage, preferred: voiceId) else { return }
         isStarting = true
         Task {
             await env.perform {

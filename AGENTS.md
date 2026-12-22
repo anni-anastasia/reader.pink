@@ -10,6 +10,7 @@ iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and 
 - Book content is untrusted: page JavaScript stays disabled, remote loads stay blocked, app scripts run in the isolated `reader` content world.
 - No network access and no telemetry.
 - Dependencies need a row in `docs/LICENSES.md` first and their license text in `App/Resources/Acknowledgements`. No GPL/LGPL/AGPL.
+- Neural voice files are not in git: run `scripts/fetch_voices.sh` (part of `verify.sh`). Never change the pinned revision without repeating the comparison in `docs/PLAN.md`.
 - Never edit a shipped migration; add a new one plus a test migrating from the previous version.
 - Strings: edit `scripts/strings.tsv` (key, English, German), then run `scripts/strings.py`. Never edit `Localizable.xcstrings` by hand.
 - After every change: 0 errors, 0 warnings, tests green. Report red results honestly.

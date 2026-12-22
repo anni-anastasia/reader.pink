@@ -122,6 +122,9 @@ voice.title	Voice	Stimme
 voice.defaults	Default Voices	Standardstimmen
 voice.preview	Preview voice	Stimme anhören
 voice.none	No voice is installed for this language.	Für diese Sprache ist keine Stimme installiert.
+voice.female	Female %lld	Weiblich %lld
+voice.male	Male %lld	Männlich %lld
+voice.neural	AI voice, works offline	KI-Stimme, funktioniert offline
 voice.quality.0	Basic	Einfach
 voice.quality.1	Enhanced	Erweitert
 voice.quality.2	Premium	Premium

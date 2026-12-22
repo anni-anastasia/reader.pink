@@ -37,9 +37,7 @@ struct BookDetailView: View {
                         } label: {
                             Label {
                                 Text(
-                                    verbatim: item.voiceId.flatMap { id in
-                                        VoiceCatalog.all().first { $0.id == id }?.name
-                                    } ?? item.title)
+                                    verbatim: item.voiceId.flatMap(AppVoices.name) ?? item.title)
                             } icon: {
                                 Image(systemName: item.kind == .generated ? "waveform" : "headphones")
                             }

@@ -247,7 +247,8 @@ enum WordTiming {
         return words
     }
 
-    private static func clean(_ range: TextSpan, limit: Int, in text: NSString) -> TextSpan? {
+    /// `range` without the punctuation around the word.
+    static func clean(_ range: TextSpan, limit: Int, in text: NSString) -> TextSpan? {
         let isWordCharacter = { (offset: Int) -> Bool in
             // Halves of surrogate pairs count as part of a word.
             Unicode.Scalar(text.character(at: offset)).map(CharacterSet.alphanumerics.contains) ?? true

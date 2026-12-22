@@ -26,9 +26,7 @@ public protocol PartRendering: Sendable {
 
 /// Renders parts with the system voices into mono AAC files.
 ///
-/// `url` only ever holds a complete file: audio goes to a hidden temporary file beside it, which is
-/// renamed at the end and removed on failure or cancellation. The app's main run loop must be running,
-/// because the system delivers synthesised audio there.
+/// The app's main run loop must be running, because the system delivers synthesised audio there.
 public final class SystemSpeechRenderer: PartRendering {
     private let idleTimeout: Double
     private let makeDriver: @MainActor @Sendable () -> any SpeechDriver
@@ -49,26 +47,23 @@ public final class SystemSpeechRenderer: PartRendering {
     ) async throws -> RenderedPart {
         try Task.checkCancellation()
         let voices = try Self.voices(for: part, preferred: voiceId, installed: VoiceCatalog.all())
-        let temporary = url.deletingLastPathComponent()
-            .appendingPathComponent(".\(UUID().uuidString).partial.m4a")
         let driver = await makeDriver()
         do {
-            let result = try await write(part, voices: voices, rate: rate, driver: driver, to: temporary)
-            await driver.stop()
-            try Task.checkCancellation()
-            try AtomicFile.move(temporary, to: url)
+            let result = try await PartWriter.write(to: url, sampleRate: voices.sampleRate) { writer in
+                let marks = try await self.speak(part, voices: voices, rate: rate, driver: driver, writer: writer)
+                await driver.stop()
+                return marks
+            }
             return result
         } catch {
             await driver.stop()
-            try? FileManager.default.removeItem(at: temporary)
             throw error
         }
     }
 
-    private func write(
-        _ part: SpeechPart, voices: PartVoices, rate: Double, driver: any SpeechDriver, to url: URL
-    ) async throws -> RenderedPart {
-        let writer = try PartWriter(url: url, sampleRate: voices.sampleRate)
+    private func speak(
+        _ part: SpeechPart, voices: PartVoices, rate: Double, driver: any SpeechDriver, writer: PartWriter
+    ) async throws -> [SpokenMark] {
         let utteranceRate = SpeechRate.utteranceRate(speed: rate)
         var marks: [SpokenMark] = []
         var hasAudio = false
@@ -79,8 +74,9 @@ public final class SystemSpeechRenderer: PartRendering {
                 segment.text, voiceId: voices.voice(for: segment.language).id, rate: utteranceRate, run: run
             )
             let audio = try await run.audio(idleTimeout: idleTimeout)
-            let start = writer.time
-            marks += Self.marks(for: segment, audio: audio, startingAt: start)
+            let words = WordTiming.words(from: audio, text: segment.text)
+                .map { (range: $0.range, time: Double($0.frame) / audio.sampleRate) }
+            marks += segment.marks(for: words, startingAt: writer.time)
             // A voice may have nothing to say for a script it doesn't know. That must not block the book.
             if !audio.samples.isEmpty {
                 hasAudio = true
@@ -89,23 +85,7 @@ public final class SystemSpeechRenderer: PartRendering {
             try writer.appendSilence(seconds: segment.pauseAfter)
         }
         guard hasAudio else { throw SpeechError.synthesisFailed("The voice produced no audio") }
-        let duration = writer.time
-        writer.close()
-        return RenderedPart(duration: duration, marks: marks)
-    }
-
-    /// Word marks if the voice reports usable ones, otherwise one mark for the whole segment.
-    static func marks(for segment: SpeechSegment, audio: SpokenAudio, startingAt start: Double) -> [SpokenMark] {
-        var marks: [SpokenMark] = []
-        for word in WordTiming.words(from: audio, text: segment.text) {
-            let range = segment.originalRange(for: word.range)
-            // Several spoken words can stand for one written word.
-            guard range.length > 0, range.start >= (marks.last?.range.end ?? 0) else { continue }
-            let time = start + Double(word.frame) / audio.sampleRate
-            marks.append(SpokenMark(time: time, blockIndex: segment.blockIndex, range: range))
-        }
-        return marks.isEmpty
-            ? [SpokenMark(time: start, blockIndex: segment.blockIndex, range: segment.range)] : marks
+        return marks
     }
 
     // MARK: - Voices
@@ -158,8 +138,44 @@ enum SpeechRate {
     }
 }
 
+extension SpeechSegment {
+    /// One mark per word, or one for the whole segment without usable words. Times are in seconds from the
+    /// segment's start.
+    func marks(for words: [(range: TextSpan, time: Double)], startingAt start: Double) -> [SpokenMark] {
+        var marks: [SpokenMark] = []
+        for word in words {
+            let original = originalRange(for: word.range)
+            // Several spoken words can stand for one written word.
+            guard original.length > 0, original.start >= (marks.last?.range.end ?? 0) else { continue }
+            marks.append(SpokenMark(time: start + word.time, blockIndex: blockIndex, range: original))
+        }
+        return marks.isEmpty ? [SpokenMark(time: start, blockIndex: blockIndex, range: range)] : marks
+    }
+}
+
 /// Appends mono samples to an AAC file. Time is counted in frames written, so it doesn't drift.
-private final class PartWriter {
+final class PartWriter {
+    /// `url` only ever holds a complete file: audio goes to a hidden temporary file beside it, which is renamed at
+    /// the end and removed on failure or cancellation. `body` returns the marks.
+    static func write(
+        to url: URL, sampleRate: Double, _ body: (PartWriter) async throws -> [SpokenMark]
+    ) async throws -> RenderedPart {
+        let temporary = url.deletingLastPathComponent()
+            .appendingPathComponent(".\(UUID().uuidString).partial.m4a")
+        do {
+            let writer = try PartWriter(url: temporary, sampleRate: sampleRate)
+            let marks = try await body(writer)
+            let duration = writer.time
+            writer.close()
+            try Task.checkCancellation()
+            try AtomicFile.move(temporary, to: url)
+            return RenderedPart(duration: duration, marks: marks)
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            throw error
+        }
+    }
+
     private let file: AVAudioFile
     private let format: AVAudioFormat
     private var frames = 0

@@ -101,6 +101,11 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(button("Starten").waitForExistence(timeout: 10))
         sleep(1)
         shot("15-generate")
+        // The neural voices need a Neural Engine, which the simulator lacks. An Apple voice is quick there too.
+        let apple = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Anna'")).firstMatch
+        for _ in 0..<5 where !(apple.exists && apple.isHittable) { app.swipeUp() }
+        apple.tap()
+        shot("15b-apple-voice")
         tap("Starten")
         sleep(1)
         tap("Schließen")

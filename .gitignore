@@ -17,3 +17,6 @@ Package.resolved.orig
 .DS_Store
 *.swp
 xcuserdata/
+
+# Speech models: scripts/fetch_voices.sh
+App/Voices/

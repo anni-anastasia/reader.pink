@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SIM='platform=iOS Simulator,name=iPhone 17'
 
+echo "== voices"
+scripts/fetch_voices.sh
+
 echo "== strings"
 python3 scripts/strings.py
 

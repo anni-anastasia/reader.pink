@@ -13,7 +13,21 @@
 ## Decisions
 - One `WKWebView` shows one chapter. Paged = CSS columns with native paging; scroll and focus = vertical scrolling. Highlights use the CSS Custom Highlight API, so the DOM never changes.
 - Publisher styles are kept. Absolute font sizes become `rem`, and the body text is scaled to the chosen size.
-- Audiobooks use Apple's voices on the device. Rendering is behind `PartRendering`, so another engine can be added.
+- Speech engines sit behind `PartRendering`; `SpeechRenderer` picks one by voice id. Apple's voices need a running main loop, Supertonic runs on Core ML.
+- Supertonic 3 ships inside the app (119 MB, `scripts/fetch_voices.sh`), so there is still no network access. It is the default for German and English; other languages prefer Apple's voices because the neural ones were not compared there.
+- `SpokenForm` writes out German numbers, dates, abbreviations, and pre-1996 "ß" for the neural voices, which misread them.
+- Supertonic reports no word times. `WordEstimate` derives them from word lengths and pauses: median error 0.06 s, 90 % under 0.17 s, up to 0.8 s.
+- Its speed is limited to 1.3×: beyond that words get lost.
+
+### Voice comparison (2026-12-22, on a Mac)
+60 sentences each, transcribed with Parakeet v3 and compared with the text. Spelling variants count as errors, so only the differences between voices matter.
+
+| Voice | Kafka | Nietzsche |
+|---|---|---|
+| Supertonic F1 / F3 / M1 / M4 | 1.9 / 1.7 / 1.9 / 1.9 % | 8.1 / 7.6 / 7.9 / 7.3 % |
+| Apple Anna (compact) | 2.4 % | 8.6 % |
+
+Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 test sentences, repeated and dropped words), Piper and everything else needing espeak-ng (GPL), Kokoro (no official German), XTTS, F5, and Phonon 40m (non-commercial). Not tested: Qwen3-TTS, Chatterbox.
 - A generated chapter is a list of parts, each an M4A plus word times. Finished parts survive pausing and relaunching. Parts are planned again if pronunciation or language moved their boundaries.
 - Background generation: `BGContinuedProcessingTask` on iOS 26+; earlier versions get a short grace period and continue when the app is opened.
 - Deleting a book keeps its audiobooks; finished chapters stay playable.
@@ -21,9 +35,11 @@
 ## Status
 Done: import, library, collections, all reading modes, bookmarks, highlights, notes, search, speed reading, audiobook import, player, generation, read-along, pronunciation, export, English and German.
 
-Not verified yet (needs a real iPhone): lock screen controls, playback and generation in the background, enhanced and premium voices, interruptions by calls.
+Not verified yet (needs a real iPhone): speed and memory use of the neural voices, lock screen controls, playback and generation in the background, enhanced and premium voices, interruptions by calls.
 
 Known limits
+- Neural voices now and then drop or blur a word, and stress names and foreign words wrongly; the pronunciation list helps.
+- Numbers and abbreviations are written out for German only.
 - DRM-protected files cannot be opened.
 - MP3 chapters inside a single file are untested; separate MP3 files become one chapter each.
 - Fixed-layout EPUBs are shown as reflowable text.

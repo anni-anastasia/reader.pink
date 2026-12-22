@@ -48,7 +48,7 @@ final class AppEnvironment {
         ).appendingPathComponent("reader.pink", isDirectory: true)
         return AppEnvironment(
             database: try AppDatabase.open(at: base.appendingPathComponent("store.sqlite")),
-            files: AppFiles(base: base), settings: ReaderSettings(), renderer: SystemSpeechRenderer())
+            files: AppFiles(base: base), settings: ReaderSettings(), renderer: AppVoices.renderer)
     }
 
     func dataDidChange() { revision += 1 }

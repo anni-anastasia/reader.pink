@@ -33,6 +33,11 @@ targets:
     sources:
       - App/Sources
       - App/Resources
+      # Neural voices, fetched by scripts/fetch_voices.sh. Without them only Apple's voices are offered.
+      - path: App/Voices/Supertonic
+        type: folder
+        buildPhase: resources
+        optional: true
     dependencies:
       - package: ReaderCore
         products: [ReaderModels, ReaderText, ReaderEPUB, ReaderStore, ReaderAudio]

@@ -80,6 +80,8 @@ public enum AudioComposer {
         let texts: [(AVMetadataIdentifier, String)] = [
             (.iTunesMetadataSongName, title), (.iTunesMetadataAlbum, album), (.iTunesMetadataArtist, author),
             (.iTunesMetadataAlbumArtist, author),
+            // Required by the license of the neural voices.
+            (.iTunesMetadataUserComment, "Machine-generated narration"),
         ]
         var items = texts.filter { !$0.1.isEmpty }.map { item($0.0, $0.1 as NSString) }
         if trackNumber > 0 {

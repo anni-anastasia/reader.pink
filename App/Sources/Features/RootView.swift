@@ -58,7 +58,7 @@ struct RootView: View {
             let defaults = UserDefaults(suiteName: base.lastPathComponent) ?? .standard
             return AppEnvironment(
                 database: try .open(at: base.appendingPathComponent("store.sqlite")), files: AppFiles(base: base),
-                settings: ReaderSettings(defaults: defaults), renderer: SystemSpeechRenderer(), defaults: defaults)
+                settings: ReaderSettings(defaults: defaults), renderer: AppVoices.renderer, defaults: defaults)
         }
         @MainActor static func importIfRequested(env: AppEnvironment) async {
             guard let importPath else { return }

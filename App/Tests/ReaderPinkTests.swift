@@ -259,9 +259,25 @@ private final class SilentRenderer: PartRendering {
         #expect(abs(duration - track.duration) < 0.5)
     }
 
+    /// One sentence only: without a Neural Engine, the simulator renders at about real time.
+    @Test func bundledVoiceSpeaksGerman() async throws {
+        let voice = try #require(AppVoices.best(for: "de", preferred: nil))
+        #expect(AppVoices.isNeural(voice.id), "run scripts/fetch_voices.sh")
+        #expect(AppVoices.best(for: "de", preferred: "supertonic.M2")?.id == "supertonic.M2")
+        #expect(AppVoices.name("supertonic.M2")?.contains("2") == true)
+        let text = "Es war spät am Abend."
+        let segment = SpeechSegment(
+            blockIndex: 0, range: TextSpan(start: 0, end: text.utf16.count), text: text, language: "de")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let rendered = try await AppVoices.renderer.render(
+            SpeechPart(index: 0, segments: [segment]), voiceId: voice.id, rate: 1, to: url)
+        #expect((0.8...4).contains(rendered.duration) && rendered.marks.count == 5)
+    }
+
     @Test func realGermanVoiceRenders() async throws {
         guard let best = VoiceCatalog.best(for: "de", preferred: nil) else { return }
-        let world = try await World(renderer: SystemSpeechRenderer())
+        let world = try await World(renderer: AppVoices.renderer)
         try await world.env.generation.create(book: world.book, voice: best, rate: 1)
         let item = try #require(try await world.env.audio.audiobooks().first)
         try await wait("a rendered part", seconds: 60) {
@@ -286,5 +302,5 @@ private final class SilentRenderer: PartRendering {
         #expect(en.count > 150)
         #expect(Set(en.keys) == Set(de.keys))
     }
-    @Test func licensesShip() { #expect(Acknowledgements.load().map(\.id) == ["GRDB", "ZIPFoundation"]) }
+    @Test func licensesShip() { #expect(Acknowledgements.load().map(\.id) == ["GRDB", "Supertonic", "ZIPFoundation"]) }
 }

@@ -23,12 +23,16 @@ let package = Package(
         // Language detection, sentences, search folding, RSVP timing, pronunciation.
         .target(name: "ReaderText", dependencies: ["ReaderModels"]),
         // EPUB container, package document, XHTML → blocks + sanitized HTML.
-        .target(name: "ReaderEPUB", dependencies: [
-            "ReaderModels", "ReaderText", .product(name: "ZIPFoundation", package: "ZIPFoundation"),
-        ]),
-        .target(name: "ReaderStore", dependencies: [
-            "ReaderModels", .product(name: "GRDB", package: "GRDB.swift"),
-        ]),
+        .target(
+            name: "ReaderEPUB",
+            dependencies: [
+                "ReaderModels", "ReaderText", .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+            ]),
+        .target(
+            name: "ReaderStore",
+            dependencies: [
+                "ReaderModels", .product(name: "GRDB", package: "GRDB.swift"),
+            ]),
         // Speech synthesis to files, audiobook import metadata, export. AVFoundation only.
         .target(name: "ReaderAudio", dependencies: ["ReaderModels", "ReaderText"]),
         .testTarget(name: "ReaderModelsTests", dependencies: ["ReaderModels"]),

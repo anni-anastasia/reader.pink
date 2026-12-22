@@ -2484,6 +2484,57 @@
         }
       }
     },
+    "voice.female": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Female %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiblich %lld"
+          }
+        }
+      }
+    },
+    "voice.male": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Male %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Männlich %lld"
+          }
+        }
+      }
+    },
+    "voice.neural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI voice, works offline"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Stimme, funktioniert offline"
+          }
+        }
+      }
+    },
     "voice.none": {
       "extractionState": "manual",
       "localizations": {
