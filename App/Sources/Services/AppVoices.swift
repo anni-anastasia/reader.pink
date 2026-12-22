@@ -13,12 +13,12 @@ enum AppVoices {
     private static let preferred: Set<String> = ["de", "en"]
 
     /// These need a connection to the user's speech server.
-    static func isRemote(_ id: String) -> Bool { id.hasPrefix(UnslothRenderer.prefix) }
+    static func isRemote(_ id: String) -> Bool { id.hasPrefix(ServerRenderer.prefix) }
     /// Voices that ship with the app.
     static func isNeural(_ id: String) -> Bool { id.hasPrefix(SupertonicRenderer.prefix) }
 
     static func voices(for language: String) -> [Voice] {
-        local(language) + (renderer.unsloth.server == nil ? [] : UnslothRenderer.voices(for: language))
+        local(language) + (renderer.server.server == nil ? [] : ServerRenderer.voices(for: language))
     }
 
     private static func local(_ language: String) -> [Voice] {
@@ -38,11 +38,11 @@ enum AppVoices {
 
     static func rates(_ id: String?) -> ClosedRange<Double> {
         guard let id else { return 0.7...1.6 }
-        return isRemote(id) ? UnslothRenderer.rates : isNeural(id) ? SupertonicRenderer.rates : 0.7...1.6
+        return isRemote(id) ? ServerRenderer.rates : isNeural(id) ? SupertonicRenderer.rates : 0.7...1.6
     }
 
     static func name(_ id: String) -> String? {
-        if isRemote(id) { return UnslothRenderer.name(id) }
+        if isRemote(id) { return ServerRenderer.name(id) }
         guard isNeural(id) else { return VoiceCatalog.all().first { $0.id == id }?.name }
         let name = id.dropFirst(SupertonicRenderer.prefix.count)
         return localized(name.hasPrefix("F") ? "voice.female" : "voice.male", Int(name.dropFirst()) ?? 0)

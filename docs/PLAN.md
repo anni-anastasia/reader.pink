@@ -27,22 +27,29 @@
 | Supertonic F1 / F3 / M1 / M4 | 1.9 / 1.7 / 1.9 / 1.9 % | 8.1 / 7.6 / 7.9 / 7.3 % |
 | Apple Anna (compact) | 2.4 % | 8.6 % |
 
-### Speech server (2026-12-22, Unsloth Studio, Qwen3-TTS 1.7B CustomVoice Q8_0)
-- `UnslothRenderer` sends blocks of up to 700 characters to `/v1/audio/generate` with `persist: false`, so books don't end up in the server's history. `SpeechServerClient` loads the model and unloads another one if needed; the server refuses that during a running chat, then the app waits two minutes and gives up.
-- Audio whose length can't fit the text is generated again with another seed, three attempts at most. Dropped or wrong words inside a block of normal length are not noticed.
+### Speech server (2026-12-22, Qwen3-TTS 1.7B CustomVoice on qwentts.cpp, behind the user's own gateway)
+- API: `POST /v1/audio/speech` (WAV), `GET /v1/audio/voices` (used to check address and key), `POST /v1/audio/release` (after the last book in the queue). The gateway loads and unloads models by itself; chats on the same machine fail while a book is generated.
+- `ServerRenderer` sends all blocks of a part at once (up to 700 characters each), and `GenerationController` renders six parts at a time (`partsAtOnce`). The gateway speaks eight blocks at once and queues the rest. `URLSession` allows only four connections per server on iOS by default, so the limit is raised.
+- The gateway finishes requests even after the app has cancelled them. After pausing, it stays busy for up to about half a minute.
+- 503 and lost connections are tried again, first per block, then for the whole job. 4xx is not. Audio whose length can't fit the text is generated again with another seed, three attempts at most. Dropped or wrong words inside a block of normal length are not noticed.
 - The server ignores the speed, so it is fixed at 1×; the player can change it.
-- Plain http is accepted for local addresses only, redirects are refused: both could expose the API key.
+- Plain http is accepted for local addresses only, redirects are refused: both could expose the API key. Away from home, a VPN into the home network is needed.
+- Voice identifiers keep the prefix `unsloth.` from the first version, because audiobooks and settings store it.
 
-8,857 characters of Kafka (1,406 words) that were not used for tuning, transcribed with Parakeet v3. The time error is measured against the recognizer's word times, without the constant offset. One passage per voice: differences of a point mean little.
+Speed: 26.7× real time with the app's own code on a Mac in the same network (`realServer`: 21,492 characters, 25 minutes of audio in 56 s), so a 10 hour book takes about 23 minutes. With one request at a time it was 3.5–6.2×.
 
-| Voice | Word errors | Time error, median / 90 % / 99 % |
-|---|---|---|
-| Dylan, Ryan, Vivian, Serena | 1.1 / 1.2 / 1.2 / 1.3 % | 0.09 / 0.26 / 1.5 s |
-| Uncle Fu, Sohee, Ono Anna, Eric | 1.4 / 1.8 / 2.0 / 2.3 % | 0.11 / 0.28 / 1.4 s |
-| Aiden | 5.6 % (drifts into English) | 0.09 / 0.23 / 0.4 s |
-| Supertonic F1 / F3 / M1, same text | 1.4 / 1.1 / 0.9 % | 0.06 / 0.16 / 0.3 s |
+Word errors on 835 words of Kafka, transcribed with Apple's `SpeechTranscriber`. The text is short, a difference of a point means little. No block had missing or repeated passages.
 
-Speed was 4.3× real time over the internet, about 2.3 hours for a 10 hour book. On a shorter first passage the errors were 0.9–4.0 %, with Sohee's words up to 5 s off. Word errors say nothing about accent or how natural a voice sounds.
+| Voice | Word errors |
+|---|---|
+| Vivian | 1.2 % |
+| Sohee, Uncle Fu, Dylan | 1.7 / 1.7 / 1.8 % |
+| Ono Anna, Eric, Serena, Ryan | 2.3 / 2.3 / 2.5 / 2.6 % |
+| Aiden | 3.7 % |
+
+Dylan and especially Sohee make pauses of 1.5 s and more. "Kapitel 1." was understood in 1 of 4 attempts, "Kapitel eins." in 4 of 4, so numbers are written out. Read-along was measured with the previous engine only: median 0.09 s off, 1.5 s in the worst percent.
+
+To repeat the speed test: `SPEECH_SERVER=http://… SPEECH_SERVER_KEY=… SPEECH_TEXT=/file.txt swift test --package-path Packages/ReaderCore --filter realServer`.
 
 ### On an iPhone 15 Pro Max (2026-12-22, iOS 27.2.1, German)
 Measured with the voice test in Settings: 8 passages, 154 words, heard by Apple's on-device recognizer. That recognizer is weaker than Parakeet and the text is short, so a difference of one or two points means nothing.

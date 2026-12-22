@@ -27,6 +27,15 @@ public enum RenderProgress {
 
 public protocol PartRendering: Sendable {
     func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart
+    /// How many parts of a book to render at the same time.
+    func partsAtOnce(voiceId: String?) -> Int
+    /// There is nothing left to render for now.
+    func finish(voiceId: String?) async
+}
+
+extension PartRendering {
+    public func partsAtOnce(voiceId: String?) -> Int { 1 }
+    public func finish(voiceId: String?) async {}
 }
 
 /// Renders parts with the system voices into mono AAC files.

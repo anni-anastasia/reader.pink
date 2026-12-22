@@ -163,13 +163,15 @@ server.key	API key	API-Schlüssel
 server.save	Save and Test	Sichern und testen
 server.remove	Remove Server	Server entfernen
 server.connected	Connected. The voices are now available for audiobooks.	Verbunden. Die Stimmen stehen jetzt für Hörbücher bereit.
-server.footer	Optional: generate audiobooks with Qwen3-TTS on your own computer running Unsloth Studio. The API key needs full access and is kept in the keychain of this device. Generating replaces another model that is loaded on the server, but never interrupts a running chat.	Optional: Erzeuge Hörbücher mit Qwen3-TTS auf deinem eigenen Rechner mit Unsloth Studio. Der API-Schlüssel braucht Vollzugriff und liegt im Schlüsselbund dieses Geräts. Beim Erzeugen wird ein anderes geladenes Modell auf dem Server ersetzt, ein laufender Chat aber nie unterbrochen.
+server.footer	Optional: generate audiobooks with Qwen3-TTS on your own computer. The API key is kept in the keychain of this device. Outside your home network you need a VPN. While an audiobook is being generated, the server can't answer chats.	Optional: Erzeuge Hörbücher mit Qwen3-TTS auf deinem eigenen Rechner. Der API-Schlüssel liegt im Schlüsselbund dieses Geräts. Unterwegs brauchst du ein VPN in dein Heimnetz. Während ein Hörbuch entsteht, kann der Server keine Chats beantworten.
 server.error.invalid	This is not a valid address.	Das ist keine gültige Adresse.
 server.error.insecure	Use https:// for servers on the internet. Otherwise others could read your API key.	Verwende https:// für Server im Internet. Sonst könnten andere deinen API-Schlüssel mitlesen.
 server.error.keychain	The API key could not be saved in the keychain.	Der API-Schlüssel konnte nicht im Schlüsselbund gesichert werden.
 server.error.notConfigured	This voice needs a speech server. Enter one in Settings.	Diese Stimme braucht einen Sprachserver. Trage ihn in den Einstellungen ein.
 server.error.unreachable	The speech server cannot be reached. Finished parts are kept.	Der Sprachserver ist nicht erreichbar. Fertige Teile bleiben erhalten.
 server.error.unauthorized	The speech server rejected the API key.	Der Sprachserver hat den API-Schlüssel abgelehnt.
+server.error.insufficientKey	This API key may not switch models. Create one with full access.	Dieser API-Schlüssel darf keine Modelle wechseln. Erstelle einen mit Vollzugriff.
+server.error.notASpeechServer	There is no suitable speech server at this address. Check the address and port.	Unter dieser Adresse läuft kein passender Sprachserver. Prüfe Adresse und Port.
 server.error.busy	The speech server is busy with a chat. Try again later.	Der Sprachserver ist mit einem Chat beschäftigt. Versuche es später erneut.
 server.error.failed	The speech server reported an error: %@	Der Sprachserver meldet einen Fehler: %@
 NSSpeechRecognitionUsageDescription	The voice test listens to its own recordings to find words that are hard to understand. This happens on your device only.	Der Stimmentest hört seine eigenen Aufnahmen ab, um schwer verständliche Wörter zu finden. Das geschieht nur auf deinem Gerät.

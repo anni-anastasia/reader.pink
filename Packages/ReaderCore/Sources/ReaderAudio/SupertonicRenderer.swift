@@ -105,17 +105,17 @@ public final class SupertonicRenderer: PartRendering {
 /// Picks the engine a voice belongs to.
 public final class SpeechRenderer: PartRendering {
     public let supertonic: SupertonicRenderer?
-    public let unsloth: UnslothRenderer
+    public let server: ServerRenderer
     private let system = SystemSpeechRenderer()
 
-    public init(supertonic: SupertonicRenderer?, unsloth: UnslothRenderer = UnslothRenderer()) {
+    public init(supertonic: SupertonicRenderer?, server: ServerRenderer = ServerRenderer()) {
         self.supertonic = supertonic
-        self.unsloth = unsloth
+        self.server = server
     }
 
     public func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
-        if let voiceId, voiceId.hasPrefix(UnslothRenderer.prefix) {
-            return try await unsloth.render(part, voiceId: voiceId, rate: rate, to: url)
+        if isRemote(voiceId) {
+            return try await server.render(part, voiceId: voiceId, rate: rate, to: url)
         }
         guard let voiceId, voiceId.hasPrefix(SupertonicRenderer.prefix) else {
             return try await system.render(part, voiceId: voiceId, rate: rate, to: url)
@@ -123,4 +123,9 @@ public final class SpeechRenderer: PartRendering {
         guard let supertonic else { throw SpeechError.noVoice(language: part.segments.first?.language ?? "") }
         return try await supertonic.render(part, voiceId: voiceId, rate: rate, to: url)
     }
+
+    public func partsAtOnce(voiceId: String?) -> Int { isRemote(voiceId) ? server.partsAtOnce(voiceId: voiceId) : 1 }
+    public func finish(voiceId: String?) async { if isRemote(voiceId) { await server.finish(voiceId: voiceId) } }
+
+    private func isRemote(_ voiceId: String?) -> Bool { voiceId?.hasPrefix(ServerRenderer.prefix) ?? false }
 }

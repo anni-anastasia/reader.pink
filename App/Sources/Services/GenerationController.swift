@@ -7,7 +7,7 @@ import ReaderStore
 import UIKit
 
 /// Renders audiobooks part by part. Every finished part is saved, so pausing, suspension, or a crash loses at most
-/// the part in progress.
+/// the parts in progress.
 @Observable
 @MainActor
 final class GenerationController {
@@ -29,6 +29,8 @@ final class GenerationController {
     private let renderer: any PartRendering
     private let defaults: UserDefaults
     private var worker: Task<Void, Never>?
+    /// A cancelled worker that may still be cleaning up its files.
+    private var stopping: Task<Void, Never>?
     private var workingOn: EntityID?
     private var finishBackgroundTask: ((Bool) -> Void)?
     private var reportBackgroundProgress: ((Double) -> Void)?
@@ -96,9 +98,7 @@ final class GenerationController {
         queue.removeAll { $0 == id }
         errors[id] = nil
         if workingOn == id {
-            worker?.cancel()
-            worker = nil
-            workingOn = nil
+            cancelWorker()
             run()
         }
         onChange?()
@@ -130,7 +130,9 @@ final class GenerationController {
             return
         }
         beginGrace()
+        let previous = stopping
         worker = Task {
+            await previous?.value
             while let id = queue.first, !Task.isCancelled {
                 workingOn = id
                 do {
@@ -141,7 +143,7 @@ final class GenerationController {
                     guard !Task.isCancelled else { return }
                     let inBackground = UIApplication.shared.applicationState == .background
                     log.write("error \(type(of: error)) \((error as? SpeechServerError)?.logName ?? "")")
-                    if Self.canPass(error), !inBackground || finishBackgroundTask != nil {
+                    if (error as? SpeechServerError)?.canPass == true, !inBackground || finishBackgroundTask != nil {
                         errors[id] = Self.describe(error) + " " + localized("audio.retrying")
                         try? await Task.sleep(for: .seconds(retryDelay))
                         continue
@@ -165,6 +167,13 @@ final class GenerationController {
         }
     }
 
+    private func cancelWorker() {
+        worker?.cancel()
+        stopping = worker
+        worker = nil
+        workingOn = nil
+    }
+
     private func generate(_ id: EntityID) async throws {
         guard let audiobook = try await audio.audiobook(id: id) else { return }
         guard let bookId = audiobook.bookId, let book = try await library.book(id: bookId) else {
@@ -183,52 +192,97 @@ final class GenerationController {
                 ?? 0
         }
         let total = max(1, tracks.reduce(0) { $0 + weight($1) })
-        var done = tracks.filter(\.isReady).reduce(0) { $0 + weight($1) }
+        let tally = Tally(total: total, done: tracks.filter(\.isReady).reduce(0) { $0 + weight($1) })
         progress[id] = nil
-        report(done / total, id)
+        report(tally.value, id)
 
-        for track in tracks where !track.isReady {
-            try Task.checkCancellation()
-            guard let spine = track.spineIndex else { continue }
-            let plan = try await Task.detached(priority: .utility) {
-                planner.parts(for: try epub.chapter(spine).text)
-            }.value
-            if plan.isEmpty {
-                try await audio.removeTrack(id: track.id)
-                onChange?()
-                continue
-            }
-            var existing = try await audio.parts(trackId: track.id)
-            if !Self.matches(existing, plan: plan, count: track.partCount) {
-                // Pronunciation or language changed since the last run and moved the part boundaries.
-                try await audio.resetTrack(id: track.id)
-                remove(existing, of: track)
-                existing = []
-            }
-            try await audio.setPartCount(trackId: track.id, count: plan.count)
-            let finished = Set(existing.map(\.index))
-            for part in plan where !finished.contains(part.index) {
+        let limit = max(1, renderer.partsAtOnce(voiceId: audiobook.voiceId))
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            var running = 0
+            for track in tracks where !track.isReady {
                 try Task.checkCancellation()
-                let name = "\(track.id)-\(part.index).m4a"
-                let before = done, share = weight(track) / Double(plan.count)
-                let rendered = try await RenderProgress.$report.withValue({ [weak self] fraction in
-                    Task { @MainActor in self?.report((before + share * (Double(part.index) + fraction)) / total, id) }
-                }) {
-                    try await renderer.render(
-                        part, voiceId: audiobook.voiceId, rate: audiobook.speechRate,
-                        to: directory.appendingPathComponent(name))
+                guard let spine = track.spineIndex else { continue }
+                let plan = try await Task.detached(priority: .utility) {
+                    planner.parts(for: try epub.chapter(spine).text)
+                }.value
+                if plan.isEmpty {
+                    try await audio.removeTrack(id: track.id)
+                    onChange?()
+                    continue
                 }
-                try Task.checkCancellation()
-                errors[id] = nil
-                if part.index % 5 == 0 { log.write("part \(part.index + 1) of \(plan.count) done") }
-                try await audio.complete(
-                    AudioPart(
-                        trackId: track.id, index: part.index, fileName: name, duration: rendered.duration,
-                        marks: rendered.marks))
-                report((done + weight(track) * Double(part.index + 1) / Double(plan.count)) / total, id)
+                var existing = try await audio.parts(trackId: track.id)
+                if !Self.matches(existing, plan: plan, count: track.partCount) {
+                    // Pronunciation or language changed since the last run and moved the part boundaries.
+                    try await audio.resetTrack(id: track.id)
+                    remove(existing, of: track)
+                    existing = []
+                }
+                try await audio.setPartCount(trackId: track.id, count: plan.count)
+                let share = weight(track) / Double(plan.count)
+                tally.done += share * Double(existing.count)
+                report(tally.value, id)
+                let finished = Set(existing.map(\.index))
+                for part in plan where !finished.contains(part.index) {
+                    if running >= limit {
+                        try await group.next()
+                        running -= 1
+                    }
+                    group.addTask {
+                        try await self.render(part, of: plan.count, track, audiobook, share: share, tally: tally)
+                    }
+                    running += 1
+                }
             }
-            done += weight(track)
-            onChange?()
+            try await group.waitForAll()
+        }
+        // The shares don't add up exactly.
+        report(1, id)
+        if queue.allSatisfy({ $0 == id }) { await renderer.finish(voiceId: audiobook.voiceId) }
+    }
+
+    private func render(
+        _ part: SpeechPart, of count: Int, _ track: AudioTrack, _ audiobook: Audiobook, share: Double, tally: Tally
+    ) async throws {
+        let id = audiobook.id
+        let name = "\(track.id)-\(part.index).m4a"
+        tally.running[name] = 0
+        let rendered = try await RenderProgress.$report.withValue({ [weak self] fraction in
+            Task { @MainActor in
+                // May arrive after the part itself.
+                guard tally.running[name] != nil else { return }
+                tally.running[name] = share * fraction
+                self?.report(tally.value, id)
+            }
+        }) {
+            try await renderer.render(
+                part, voiceId: audiobook.voiceId, rate: audiobook.speechRate,
+                to: files.audioDirectory(id).appendingPathComponent(name))
+        }
+        try Task.checkCancellation()
+        errors[id] = nil
+        if part.index % 5 == 0 { log.write("part \(part.index + 1) of \(count) done") }
+        let isReady = try await audio.complete(
+            AudioPart(
+                trackId: track.id, index: part.index, fileName: name, duration: rendered.duration,
+                marks: rendered.marks))
+        tally.running[name] = nil
+        tally.done += share
+        report(tally.value, id)
+        if isReady { onChange?() }
+    }
+
+    /// How much of a book is done, by text length.
+    @MainActor
+    private final class Tally {
+        let total: Double
+        var done: Double
+        /// What the parts in progress have done, by file name.
+        var running: [String: Double] = [:]
+        var value: Double { (done + running.values.reduce(0, +)) / total }
+
+        init(total: Double, done: Double) {
+            self.total = total
+            self.done = done
         }
     }
 
@@ -248,7 +302,6 @@ final class GenerationController {
     }
 
     private func report(_ value: Double, _ id: EntityID) {
-        // Reports from inside a part may arrive after the part itself.
         guard workingOn == id, value >= progress[id] ?? 0 else { return }
         progress[id] = min(1, value)
         reportBackgroundProgress?(min(1, value))
@@ -265,14 +318,6 @@ final class GenerationController {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         for name in names where name.hasSuffix(".partial.m4a") {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
-        }
-    }
-
-    /// The speech server may come back by itself.
-    private static func canPass(_ error: any Error) -> Bool {
-        switch error {
-        case SpeechServerError.unreachable, SpeechServerError.busy: true
-        default: false
         }
     }
 
@@ -355,9 +400,7 @@ final class GenerationController {
     }
 
     private func stopForBackground() {
-        worker?.cancel()
-        worker = nil
-        workingOn = nil
+        cancelWorker()
         endBackgroundTask(success: false)
     }
 
@@ -395,7 +438,10 @@ extension SpeechServerError {
         case .notConfigured: "notConfigured"
         case .unreachable: "unreachable"
         case .unauthorized: "unauthorized"
+        case .insufficientKey: "insufficientKey"
+        case .notASpeechServer: "notASpeechServer"
         case .busy: "busy"
+        case .unavailable: "unavailable"
         case .failed: "failed"
         }
     }

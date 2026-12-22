@@ -1,14 +1,14 @@
 import Foundation
 import ReaderModels
 
-/// Address and API key of an Unsloth Studio server that speaks for the app.
+/// Address and API key of the user's own server that speaks for the app.
 public struct SpeechServer: Hashable, Sendable {
     public enum AddressError: Error { case invalid, insecure }
 
     public let url: URL
     public let key: String
 
-    /// Accepts what people type: "tts.example.com", "https://tts.example.com/v1/", "192.168.1.5:8888". Without a scheme,
+    /// Accepts what people type: "tts.example.com", "https://tts.example.com/v1/", "192.168.1.5:8890". Without a scheme,
     /// local addresses get http and others https. Plain http to the internet is refused, it would expose the key.
     public init(address: String, key: String) throws {
         let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -45,78 +45,70 @@ public enum SpeechServerError: Error, Equatable {
     case notConfigured
     case unreachable
     case unauthorized
-    /// Someone is using another model on the server.
+    /// The key is valid, but may not switch models.
+    case insufficientKey
+    /// Something answers at the address, but no speech server.
+    case notASpeechServer
+    /// A chat on the server didn't end in time.
     case busy
-    /// The server's own words.
+    /// Trouble on the server that may pass, in its own words.
+    case unavailable(String)
+    /// Trying again won't help. The server's own words.
     case failed(String)
+
+    /// Whether the same request may work later.
+    public var canPass: Bool {
+        switch self {
+        case .unreachable, .busy, .unavailable: true
+        case .notConfigured, .unauthorized, .insufficientKey, .notASpeechServer, .failed: false
+        }
+    }
 }
 
-/// Talks to Unsloth Studio. The server works on one request at a time and holds one model at a time.
+/// Talks to the speech server. It speaks eight texts at a time, lets further requests wait, and takes care of its
+/// models by itself.
 struct SpeechServerClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
 
-    static let model = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF"
-    static let variant = "Q8_0"
-
     let server: SpeechServer
     var transport: Transport = Self.network
-    /// Seconds between attempts while the server is busy, and how often to try.
+    /// Seconds until the second attempt; later ones wait longer.
     var retryDelay = 5.0
-    var busyAttempts = 24
 
     // MARK: Requests
 
-    /// The active model, or nil.
-    func activeModel() async throws -> String? {
-        struct Status: Decodable { var active_model: String? }
-        return try decode(Status.self, from: try await send("api/inference/status", timeout: 15)).active_model
-    }
-
-    /// Loads the speech model. Another model has to go first, because both don't fit into graphics memory. The server
-    /// refuses that while it is answering a chat, so this waits.
-    func prepare() async throws {
-        struct Unload: Encodable { var model_path: String }
-        struct Load: Encodable { var model_path = SpeechServerClient.model, gguf_variant = SpeechServerClient.variant }
-        for attempt in 1... {
-            let active = try await activeModel()
-            if active == Self.model { return }
-            do {
-                if let active { _ = try await send("api/inference/unload", Unload(model_path: active), timeout: 60) }
-                _ = try await send("api/inference/load", Load(), timeout: 600)
-                return
-            } catch let error as Rejection where error.isBusy {
-                if attempt >= busyAttempts { throw SpeechServerError.busy }
-                try await Task.sleep(for: .seconds(retryDelay))
+    /// Checks address and key without starting anything on the server.
+    func check() async throws {
+        struct Voices: Decodable { var voices: [String] }
+        do {
+            let data = try await perform(request("v1/audio/voices", timeout: 20))
+            guard (try? JSONDecoder().decode(Voices.self, from: data)) != nil else {
+                throw SpeechServerError.notASpeechServer
             }
+        } catch let error as Rejection {
+            throw error.status == 404 ? SpeechServerError.notASpeechServer : error.asError
         }
     }
 
-    /// One block of text as a WAV file. `maxSeconds` cuts the audio off, should the model not find an end.
-    func speak(_ text: String, voice: String, language: String?, seed: Int, maxSeconds: Double) async throws -> Data {
-        struct Request: Encodable {
-            struct Message: Encodable { var role = "user", content: String }
-            struct Options: Encodable { var voice: String, max_tokens: Int }
-            var messages: [Message]
-            var audio_language: String?
-            var seed: Int
-            /// Books don't belong into the server's history.
-            var persist = false
-            var audio_options: Options
+    /// One block of text as a WAV file.
+    func speak(_ text: String, voice: String, language: String, seed: Int) async throws -> Data {
+        struct Body: Encodable {
+            var input: String, voice: String, language: String, seed: Int
+            var response_format = "wav"
         }
-        struct Response: Decodable {
-            struct Audio: Decodable { var data: Data }
-            var model: String
-            var audio: Audio
-        }
-        let request = Request(
-            messages: [.init(content: text)], audio_language: language, seed: seed,
-            // The model writes 12.5 frames per second.
-            audio_options: .init(voice: voice, max_tokens: Int((maxSeconds * 12.5).rounded(.up))))
-        let response = try decode(
-            Response.self, from: try await send("v1/audio/generate", request, timeout: 600))
-        // The server speaks with whatever speech model is loaded, and does not mention it otherwise.
-        guard response.model == Self.model else { throw Rejection(status: 400, body: "No model loaded") }
-        return response.audio.data
+        // The server itself waits up to ten minutes for a chat to end.
+        var request = request("v1/audio/speech", timeout: 900)
+        request.httpMethod = "POST"
+        request.httpBody = try JSONEncoder().encode(Body(input: text, voice: voice, language: language, seed: seed))
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        return try await perform(request)
+    }
+
+    /// Frees the graphics memory for chats. Without it, the server does so after a minute.
+    func release() async throws {
+        var request = request("v1/audio/release", timeout: 20)
+        request.httpMethod = "POST"
+        _ = try await perform(request)
     }
 
     // MARK: Plumbing
@@ -124,36 +116,33 @@ struct SpeechServerClient: Sendable {
     /// An error status and what the server said about it.
     struct Rejection: Error {
         var status: Int
-        var body: String
+        var code: String?
+        var message: String
 
-        /// The readable part. "/v1" answers {"error": {"message"}}, "/api" {"detail"}.
-        var message: String {
+        init(status: Int, body: Data) {
             struct Answer: Decodable {
-                struct Details: Decodable { var message: String? }
-                var error: Details?
-                var detail: String?
+                struct Details: Decodable { var message: String?, code: String? }
+                var error: Details
             }
-            let answer = try? JSONDecoder().decode(Answer.self, from: Data(body.utf8))
-            return String((answer?.error?.message ?? answer?.detail ?? "HTTP \(status)").prefix(200))
+            let details = (try? JSONDecoder().decode(Answer.self, from: body))?.error
+            self.status = status
+            code = details?.code
+            message = String((details?.message ?? "HTTP \(status)").prefix(200))
         }
-        var isBusy: Bool { status == 409 || body.contains("out_of_memory") }
-        /// The speech model is gone or the server is in trouble. Both can pass; a wrong request does not.
-        var canPass: Bool {
-            isBusy || status >= 500 || status == 429 || body.localizedCaseInsensitiveContains("no model loaded")
-                || body.contains("not an audio model")
+
+        var asError: SpeechServerError {
+            switch (status, code) {
+            case (_, "chat_active"), (_, "busy"): .busy
+            // The server has already tried this text several times.
+            case (_, "synthesis_failed"): .failed(message)
+            case (500..., _), (429, _): .unavailable(message)
+            default: .failed(message)
+            }
         }
     }
 
-    private func send(_ path: String, timeout: Double) async throws -> Data {
-        try await perform(URLRequest(url: server.url.appendingPathComponent(path), timeoutInterval: timeout))
-    }
-
-    private func send(_ path: String, _ body: some Encodable, timeout: Double) async throws -> Data {
-        var request = URLRequest(url: server.url.appendingPathComponent(path), timeoutInterval: timeout)
-        request.httpMethod = "POST"
-        request.httpBody = try JSONEncoder().encode(body)
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        return try await perform(request)
+    private func request(_ path: String, timeout: Double) -> URLRequest {
+        URLRequest(url: server.url.appendingPathComponent(path), timeoutInterval: timeout)
     }
 
     private func perform(_ request: URLRequest) async throws -> Data {
@@ -168,23 +157,18 @@ struct SpeechServerClient: Sendable {
         }
         switch status {
         case 200..<300: return data
-        case 401, 403: throw SpeechServerError.unauthorized
-        default: throw Rejection(status: status, body: String(decoding: data.prefix(5000), as: UTF8.self))
-        }
-    }
-
-    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
-        do {
-            return try JSONDecoder().decode(type, from: data)
-        } catch {
-            throw SpeechServerError.failed("Unexpected answer")
+        case 401: throw SpeechServerError.unauthorized
+        case 403: throw SpeechServerError.insufficientKey
+        default: throw Rejection(status: status, body: data)
         }
     }
 
     /// No cookies, no cache, and no redirects: those could carry the key to another server.
     private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForResource = 900
+        configuration.timeoutIntervalForResource = 1200
+        // The default is 4 on iOS, half of what the server speaks at once.
+        configuration.httpMaximumConnectionsPerHost = 32
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }()
 

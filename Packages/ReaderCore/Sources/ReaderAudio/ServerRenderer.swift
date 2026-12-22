@@ -3,13 +3,13 @@ import ReaderModels
 import ReaderText
 import Synchronization
 
-/// Voices of Qwen3-TTS on the user's own Unsloth Studio server.
-public final class UnslothRenderer: PartRendering {
-    /// Voice identifiers are "unsloth.serena" etc.
+/// Voices of Qwen3-TTS on the user's own speech server.
+public final class ServerRenderer: PartRendering {
+    /// Voice identifiers are "unsloth.dylan" etc. The name is from the first server; audiobooks and settings store it.
     public static let prefix = "unsloth."
-    /// The server silently replaces names it doesn't know by "vivian".
+    /// The first one is the server's default.
     private static let voices = [
-        "serena", "vivian", "ryan", "aiden", "eric", "dylan", "ono_anna", "sohee", "uncle_fu",
+        "dylan", "serena", "vivian", "ryan", "eric", "aiden", "ono_anna", "sohee", "uncle_fu",
     ]
     private static let languages: Set<String> = ["de", "en", "fr", "es", "it", "pt", "ru", "ja", "ko", "zh"]
 
@@ -48,11 +48,17 @@ public final class UnslothRenderer: PartRendering {
 
     /// Checks address and key without disturbing what the server is doing.
     public static func check(_ server: SpeechServer) async throws {
-        do {
-            _ = try await SpeechServerClient(server: server).activeModel()
-        } catch let error as SpeechServerClient.Rejection {
-            throw SpeechServerError.failed(error.message)
-        }
+        try await SpeechServerClient(server: server).check()
+    }
+
+    /// The server speaks eight blocks at a time and is several times slower with fewer. Parts have one to four blocks,
+    /// so this many keep it busy.
+    public func partsAtOnce(voiceId: String?) -> Int { 6 }
+
+    /// Lets the server use its graphics memory for something else. It also does so by itself, only later.
+    public func finish(voiceId: String?) async {
+        guard let server else { return }
+        try? await makeClient(server).release()
     }
 
     public func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
@@ -60,13 +66,12 @@ public final class UnslothRenderer: PartRendering {
         let client = makeClient(server)
         let name = voiceId.map { $0.hasPrefix(Self.prefix) ? String($0.dropFirst(Self.prefix.count)) : $0 } ?? ""
         let voice = Self.voices.contains(name) ? name : Self.voices[0]
+        let blocks = SpeechBlock.blocks(for: part)
+        let audios = try await speak(blocks, voice: voice, client: client)
         return try await PartWriter.write(to: url, sampleRate: 24_000) { writer in
             var words = [[(range: TextSpan, time: Double)]](repeating: [], count: part.segments.count)
             var hasAudio = false
-            let blocks = SpeechBlock.blocks(for: part)
-            for (index, block) in blocks.enumerated() {
-                try Task.checkCancellation()
-                let audio = try await self.speak(block, voice: voice, client: client)
+            for (block, audio) in zip(blocks, audios) {
                 let samples = SupertonicRenderer.trimmed(audio.samples, sampleRate: audio.sampleRate, pause: 0.1)
                 let times = WordEstimate.starts(
                     ofSentences: block.sentences.map { $0.map(\.spoken) }, in: samples, sampleRate: audio.sampleRate)
@@ -78,7 +83,6 @@ public final class UnslothRenderer: PartRendering {
                 hasAudio = hasAudio || !samples.isEmpty
                 try writer.append(samples, sampleRate: audio.sampleRate)
                 try writer.appendSilence(seconds: block.pauseAfter)
-                RenderProgress.report?(Double(index + 1) / Double(blocks.count))
             }
             guard hasAudio else { throw SpeechError.synthesisFailed("The voice produced no audio") }
             var marks: [SpokenMark] = []
@@ -89,57 +93,65 @@ public final class UnslothRenderer: PartRendering {
         }
     }
 
-    // MARK: One block
+    // MARK: Blocks
 
-    /// Tries again when the model was replaced, the connection broke, or the audio can't be the text.
-    private func speak(_ block: SpeechBlock, voice: String, client: SpeechServerClient) async throws -> WAVAudio {
-        let text = block.text
-        let primary = LanguageTag.primary(block.language)
+    /// All blocks at once, in the order of the text.
+    private func speak(_ blocks: [SpeechBlock], voice: String, client: SpeechServerClient) async throws -> [WAVAudio] {
+        // The server refuses languages it doesn't know, and speaks German if none is given.
+        let known = blocks.map { LanguageTag.primary($0.language) }.filter(Self.languages.contains)
+        return try await withThrowingTaskGroup(of: (Int, WAVAudio).self) { group in
+            for (index, block) in blocks.enumerated() {
+                let primary = LanguageTag.primary(block.language)
+                let language = Self.languages.contains(primary) ? primary : known.first ?? "en"
+                group.addTask {
+                    (index, try await self.speak(block.text, voice: voice, language: language, client: client))
+                }
+            }
+            var audios: [Int: WAVAudio] = [:]
+            for try await (index, audio) in group {
+                audios[index] = audio
+                RenderProgress.report?(Double(audios.count) / Double(blocks.count))
+            }
+            return blocks.indices.compactMap { audios[$0] }
+        }
+    }
+
+    /// Tries again when the connection broke, the server is in trouble, or the audio can't be the text.
+    private func speak(
+        _ text: String, voice: String, language: String, client: SpeechServerClient
+    ) async throws -> WAVAudio {
         var best: (audio: WAVAudio, fault: Double)?
-        // Always the same seeds: same text, same audio.
-        for attempt in 0..<Self.attempts {
+        for attempt in 1...Self.attempts {
             do {
                 let audio = try WAVAudio(
                     try await client.speak(
-                        text, voice: voice, language: Self.languages.contains(primary) ? primary : nil,
-                        seed: best == nil ? 42 : 42 + attempt * 1000, maxSeconds: Self.maxSeconds(text)))
+                        text, voice: voice, language: language, seed: best == nil ? 42 : 42 + attempt * 1000))
                 let fault = Self.fault(seconds: audio.duration, text: text)
                 if best.map({ fault < $0.fault }) ?? true { best = (audio, fault) }
                 if fault == 0 { break }
             } catch {
                 try Task.checkCancellation()
-                let isLast = attempt == Self.attempts - 1
-                switch error {
-                case let error as SpeechServerClient.Rejection:
-                    guard error.canPass, !isLast else { throw SpeechServerError.failed(error.message) }
-                case SpeechServerError.unreachable where !isLast:
-                    // Wi-Fi may be back in a moment. If not, the next attempt says so.
-                    try await Task.sleep(for: .seconds(client.retryDelay))
-                    continue
-                default: throw error
+                let error = (error as? SpeechServerClient.Rejection)?.asError ?? error
+                // After "busy", the server has already waited for ten minutes.
+                guard let known = error as? SpeechServerError, known.canPass, known != .busy, attempt < Self.attempts
+                else {
+                    if let best { return best.audio }
+                    throw error
                 }
-                if attempt > 0 { try await Task.sleep(for: .seconds(client.retryDelay)) }
-                do {
-                    try await client.prepare()
-                } catch let error as SpeechServerClient.Rejection {
-                    throw SpeechServerError.failed(error.message)
-                }
+                try await Task.sleep(for: .seconds(client.retryDelay * Double(attempt)))
             }
         }
         guard let best else { throw SpeechError.synthesisFailed("The server produced no audio") }
         return best.audio
     }
 
-    /// Below this many characters per second, the model has lost its way. Normal are 12 to 16.
-    private static let slowest = 8.0, fastest = 22.0
-
-    static func maxSeconds(_ text: String) -> Double { Double(text.count) / (slowest - 1) + 4 }
-
-    /// 0 if the length fits the text, otherwise how far off it is.
+    /// 0 if the length fits the text, otherwise how far off it is. Normal are 11 to 17.5 characters per second. More
+    /// means missing words, less that the model has lost its way.
     static func fault(seconds: Double, text: String) -> Double {
         // Pauses weigh more in short texts.
         let count = Double(text.count), slack = count < 80 ? 3.0 : 0
-        let longest = count / slowest + slack, shortest = max(0.1, count / (count < 80 ? 40 : fastest))
+        let fastest = count < 80 ? 40.0 : count < 300 ? 22 : 18.5
+        let longest = count / 8 + slack, shortest = max(0.1, count / fastest)
         if seconds > longest { return seconds / longest - 1 }
         return seconds < shortest ? shortest / max(seconds, 0.01) - 1 : 0
     }

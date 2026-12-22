@@ -205,6 +205,27 @@ private final class UnreachableRenderer: PartRendering {
     }
 }
 
+/// Three parts at a time, and later ones are faster.
+private final class ParallelRenderer: PartRendering {
+    struct State { var running = 0, mostRunning = 0, started = 0, finished = 0, releases = 0 }
+    let state = Mutex(State())
+    func partsAtOnce(voiceId: String?) -> Int { 3 }
+    func finish(voiceId: String?) async { state.withLock { $0.releases += 1 } }
+    func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
+        let number = state.withLock {
+            $0.running += 1
+            $0.started += 1
+            $0.mostRunning = max($0.mostRunning, $0.running)
+            return $0.started
+        }
+        defer { state.withLock { $0.running -= 1 } }
+        try await Task.sleep(for: .milliseconds(150 - 40 * (number % 3)))
+        let result = try await SilentRenderer().render(part, voiceId: voiceId, rate: rate, to: url)
+        state.withLock { $0.finished += 1 }
+        return result
+    }
+}
+
 @MainActor @Suite(.serialized) struct AudioFlowTests {
     private let voice = Voice(id: "test", name: "Test", language: "de-DE", quality: .basic)
 
@@ -249,6 +270,31 @@ private final class UnreachableRenderer: PartRendering {
         try await wait("all chapters") { !generation.isActive(item.id) }
         #expect(generation.errors.isEmpty && generation.progress[item.id] == 1)
         #expect(try await world.env.audio.tracks(audiobookId: item.id).allSatisfy(\.isReady))
+    }
+
+    @Test func rendersSeveralPartsAtOnce() async throws {
+        let renderer = ParallelRenderer()
+        let world = try await World(renderer: renderer)
+        let generation = world.env.generation
+        try await generation.create(book: world.book, voice: voice, rate: 1)
+        let item = try #require(try await world.env.audio.audiobooks().first)
+        // Interrupted in the middle: finished parts stay, in whatever order they came.
+        try await wait("some parts") { renderer.state.withLock { $0.finished } >= 2 }
+        generation.pause(item.id)
+        generation.resume(item.id)
+        try await wait("all chapters") { !generation.isActive(item.id) }
+        #expect(generation.errors.isEmpty && generation.progress[item.id] == 1)
+        var files: Set<String> = []
+        for track in try await world.env.audio.tracks(audiobookId: item.id) {
+            let parts = try await world.env.audio.parts(trackId: track.id)
+            #expect(track.isReady && parts.map(\.index) == Array(0..<track.partCount))
+            files.formUnion(parts.map(\.fileName))
+        }
+        let state = renderer.state.withLock { $0 }
+        #expect(state.mostRunning > 1 && state.mostRunning <= 3 && state.releases == 1)
+        let names = try FileManager.default.contentsOfDirectory(
+            atPath: world.env.files.audioDirectory(item.id).path)
+        #expect(Set(names.filter { $0.hasSuffix(".m4a") }) == files)
     }
 
     @Test func importsAndPlaysAnM4B() async throws {
@@ -354,7 +400,7 @@ private final class UnreachableRenderer: PartRendering {
 
     @Test func speechServerIsKeptAndOnlyUsedWhenChosen() throws {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
-        let shared = AppVoices.renderer.unsloth
+        let shared = AppVoices.renderer.server
         let before = shared.server
         defer { shared.server = before }
         let store = SpeechServerStore(defaults: defaults, renderer: shared)

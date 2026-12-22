@@ -13,7 +13,7 @@ struct SpeechServerView: View {
     var body: some View {
         Form {
             Section {
-                TextField("server.address", text: $address, prompt: Text(verbatim: "https://tts.example.com"))
+                TextField("server.address", text: $address, prompt: Text(verbatim: "http://192.168.1.20:8890"))
                     .keyboardType(.URL).textContentType(.URL)
                 SecureField("server.key", text: $key)
             } footer: {
@@ -57,7 +57,7 @@ struct SpeechServerView: View {
             status = .testing
             Task {
                 do {
-                    try await UnslothRenderer.check(server)
+                    try await ServerRenderer.check(server)
                     status = .connected
                 } catch {
                     status = .failed(error.localizedDescription)

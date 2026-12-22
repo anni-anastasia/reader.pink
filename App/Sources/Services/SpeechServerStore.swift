@@ -12,9 +12,9 @@ final class SpeechServerStore {
 
     private(set) var server: SpeechServer? { didSet { renderer.server = server } }
     private let defaults: UserDefaults
-    private let renderer: UnslothRenderer
+    private let renderer: ServerRenderer
 
-    init(defaults: UserDefaults, renderer: UnslothRenderer) {
+    init(defaults: UserDefaults, renderer: ServerRenderer) {
         self.defaults = defaults
         self.renderer = renderer
         server = defaults.string(forKey: Self.addressKey).flatMap { address in
@@ -73,7 +73,9 @@ extension SpeechServerError: @retroactive LocalizedError {
         case .unreachable: localized("server.error.unreachable")
         case .unauthorized: localized("server.error.unauthorized")
         case .busy: localized("server.error.busy")
-        case .failed(let message): localized("server.error.failed", message)
+        case .insufficientKey: localized("server.error.insufficientKey")
+        case .notASpeechServer: localized("server.error.notASpeechServer")
+        case .unavailable(let message), .failed(let message): localized("server.error.failed", message)
         }
     }
 }

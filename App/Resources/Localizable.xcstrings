@@ -2076,6 +2076,23 @@
         }
       }
     },
+    "server.error.insufficientKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This API key may not switch models. Create one with full access."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser API-Schlüssel darf keine Modelle wechseln. Erstelle einen mit Vollzugriff."
+          }
+        }
+      }
+    },
     "server.error.invalid": {
       "extractionState": "manual",
       "localizations": {
@@ -2106,6 +2123,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der API-Schlüssel konnte nicht im Schlüsselbund gesichert werden."
+          }
+        }
+      }
+    },
+    "server.error.notASpeechServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no suitable speech server at this address. Check the address and port."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter dieser Adresse läuft kein passender Sprachserver. Prüfe Adresse und Port."
           }
         }
       }
@@ -2167,13 +2201,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional: generate audiobooks with Qwen3-TTS on your own computer running Unsloth Studio. The API key needs full access and is kept in the keychain of this device. Generating replaces another model that is loaded on the server, but never interrupts a running chat."
+            "value": "Optional: generate audiobooks with Qwen3-TTS on your own computer. The API key is kept in the keychain of this device. Outside your home network you need a VPN. While an audiobook is being generated, the server can't answer chats."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional: Erzeuge Hörbücher mit Qwen3-TTS auf deinem eigenen Rechner mit Unsloth Studio. Der API-Schlüssel braucht Vollzugriff und liegt im Schlüsselbund dieses Geräts. Beim Erzeugen wird ein anderes geladenes Modell auf dem Server ersetzt, ein laufender Chat aber nie unterbrochen."
+            "value": "Optional: Erzeuge Hörbücher mit Qwen3-TTS auf deinem eigenen Rechner. Der API-Schlüssel liegt im Schlüsselbund dieses Geräts. Unterwegs brauchst du ein VPN in dein Heimnetz. Während ein Hörbuch entsteht, kann der Server keine Chats beantworten."
           }
         }
       }

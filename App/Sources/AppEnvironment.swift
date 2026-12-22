@@ -31,7 +31,7 @@ final class AppEnvironment {
         audio = AudioRepository(database)
         self.files = files
         self.settings = settings
-        speechServer = SpeechServerStore(defaults: defaults, renderer: AppVoices.renderer.unsloth)
+        speechServer = SpeechServerStore(defaults: defaults, renderer: AppVoices.renderer.server)
         player = PlayerController(audio: audio, files: files, defaults: defaults)
         generation = GenerationController(
             library: library, audio: audio, files: files, settings: settings, renderer: renderer,
