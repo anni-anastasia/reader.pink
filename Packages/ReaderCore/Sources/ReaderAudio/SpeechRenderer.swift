@@ -20,6 +20,11 @@ public struct RenderedPart: Sendable {
     }
 }
 
+/// Slow renderers report here how much of a part is done (0...1). iOS stops background work that seems stuck.
+public enum RenderProgress {
+    @TaskLocal public static var report: (@Sendable (Double) -> Void)?
+}
+
 public protocol PartRendering: Sendable {
     func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart
 }

@@ -99,6 +99,7 @@ audio.listen	Listen	Anhören
 audio.import	Import Audiobook	Hörbuch importieren
 audio.generate	Generate Audiobook	Hörbuch erzeugen
 audio.generating	Generating audiobook	Hörbuch wird erzeugt
+audio.retrying	Trying again automatically.	Es wird automatisch erneut versucht.
 audio.section	Section %lld	Abschnitt %lld
 audio.empty.title	No Audiobooks Yet	Noch keine Hörbücher
 audio.empty.message	Import M4B, M4A or MP3 files, or generate an audiobook from any book in your library.	Importiere M4B-, M4A- oder MP3-Dateien oder erzeuge ein Hörbuch aus einem Buch deiner Bibliothek.

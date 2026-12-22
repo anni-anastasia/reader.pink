@@ -4,6 +4,7 @@ import ReaderEPUB
 import ReaderModels
 import ReaderStore
 import ReaderText
+import Synchronization
 import Testing
 import UIKit
 
@@ -194,6 +195,16 @@ private final class SilentRenderer: PartRendering {
     }
 }
 
+/// Like a speech server that is switched on later.
+private final class UnreachableRenderer: PartRendering {
+    let isReachable = Mutex(false)
+    func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
+        guard isReachable.withLock({ $0 }) else { throw SpeechServerError.unreachable }
+        RenderProgress.report?(0.5)
+        return try await SilentRenderer().render(part, voiceId: voiceId, rate: rate, to: url)
+    }
+}
+
 @MainActor @Suite(.serialized) struct AudioFlowTests {
     private let voice = Voice(id: "test", name: "Test", language: "de-DE", quality: .basic)
 
@@ -223,6 +234,21 @@ private final class SilentRenderer: PartRendering {
             env.player.index == 2 && env.player.isPlaying
         }
         env.player.close()
+    }
+
+    @Test func waitsForTheSpeechServer() async throws {
+        let renderer = UnreachableRenderer()
+        let world = try await World(renderer: renderer)
+        let generation = world.env.generation
+        generation.retryDelay = 0.3
+        try await generation.create(book: world.book, voice: voice, rate: 1)
+        let item = try #require(try await world.env.audio.audiobooks().first)
+        try await wait("the error") { generation.errors[item.id] != nil }
+        #expect(generation.isActive(item.id))
+        renderer.isReachable.withLock { $0 = true }
+        try await wait("all chapters") { !generation.isActive(item.id) }
+        #expect(generation.errors.isEmpty && generation.progress[item.id] == 1)
+        #expect(try await world.env.audio.tracks(audiobookId: item.id).allSatisfy(\.isReady))
     }
 
     @Test func importsAndPlaysAnM4B() async throws {

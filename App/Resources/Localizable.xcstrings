@@ -325,6 +325,23 @@
         }
       }
     },
+    "audio.retrying": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trying again automatically."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird automatisch erneut versucht."
+          }
+        }
+      }
+    },
     "audio.section": {
       "extractionState": "manual",
       "localizations": {

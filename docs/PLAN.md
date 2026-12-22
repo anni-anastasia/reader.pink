@@ -59,7 +59,7 @@ The test (`VoiceTest`, `Transcriber`, `SpeechQuality`) stops when the app leaves
 
 Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 test sentences, repeated and dropped words), Piper and everything else needing espeak-ng (GPL), Kokoro (no official German), XTTS, F5, and Phonon 40m (non-commercial). Not tested: Chatterbox.
 - A generated chapter is a list of parts, each an M4A plus word times. Finished parts survive pausing and relaunching. Parts are planned again if pronunciation or language moved their boundaries.
-- Background generation: `BGContinuedProcessingTask` on iOS 26+; earlier versions get a short grace period and continue when the app is opened.
+- Background generation: `BGContinuedProcessingTask` on iOS 26+; earlier versions get a short grace period and continue when the app is opened. iOS may end the task at any time and also when progress looks stuck, so progress is reported per block (`RenderProgress`) and every return to the app asks for a new task. `generation.log` in the app's data records starts, stops, and reasons.
 - Deleting a book keeps its audiobooks; finished chapters stay playable.
 
 ## Status

@@ -196,6 +196,8 @@ struct AppFiles: Sendable {
     var books: URL { base.appendingPathComponent("books", isDirectory: true) }
     var audio: URL { base.appendingPathComponent("audio", isDirectory: true) }
 
+    var generationLog: URL { base.appendingPathComponent("generation.log") }
+
     func bookDirectory(_ id: EntityID) -> URL { books.appendingPathComponent(id, isDirectory: true) }
     func audioDirectory(_ id: EntityID) -> URL { audio.appendingPathComponent(id, isDirectory: true) }
     func cover(_ book: Book) -> URL? { book.coverFile.map { bookDirectory(book.id).appendingPathComponent($0) } }

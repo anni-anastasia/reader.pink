@@ -63,7 +63,8 @@ public final class UnslothRenderer: PartRendering {
         return try await PartWriter.write(to: url, sampleRate: 24_000) { writer in
             var words = [[(range: TextSpan, time: Double)]](repeating: [], count: part.segments.count)
             var hasAudio = false
-            for block in SpeechBlock.blocks(for: part) {
+            let blocks = SpeechBlock.blocks(for: part)
+            for (index, block) in blocks.enumerated() {
                 try Task.checkCancellation()
                 let audio = try await self.speak(block, voice: voice, client: client)
                 let samples = SupertonicRenderer.trimmed(audio.samples, sampleRate: audio.sampleRate, pause: 0.1)
@@ -77,6 +78,7 @@ public final class UnslothRenderer: PartRendering {
                 hasAudio = hasAudio || !samples.isEmpty
                 try writer.append(samples, sampleRate: audio.sampleRate)
                 try writer.appendSilence(seconds: block.pauseAfter)
+                RenderProgress.report?(Double(index + 1) / Double(blocks.count))
             }
             guard hasAudio else { throw SpeechError.synthesisFailed("The voice produced no audio") }
             var marks: [SpokenMark] = []
