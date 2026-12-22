@@ -14,9 +14,9 @@
 - One `WKWebView` shows one chapter. Paged = CSS columns with native paging; scroll and focus = vertical scrolling. Highlights use the CSS Custom Highlight API, so the DOM never changes.
 - Publisher styles are kept. Absolute font sizes become `rem`, and the body text is scaled to the chosen size.
 - Speech engines sit behind `PartRendering`; `SpeechRenderer` picks one by voice id. Apple's voices need a running main loop, Supertonic runs on Core ML.
-- Supertonic 3 ships inside the app (119 MB, `scripts/fetch_voices.sh`), so there is still no network access. It is the default for German and English; other languages prefer Apple's voices because the neural ones were not compared there.
+- Supertonic 3 ships inside the app (119 MB, `scripts/fetch_voices.sh`), so it works offline. It is the default for German and English; other languages prefer Apple's voices because the neural ones were not compared there.
 - `SpokenForm` writes out German numbers, dates, abbreviations, and pre-1996 "ß" for the neural voices, which misread them.
-- Supertonic reports no word times. `WordEstimate` derives them from word lengths and pauses: median error 0.06 s, 90 % under 0.17 s, up to 0.8 s.
+- Supertonic reports no word times. `WordEstimate` derives them from word lengths and pauses: median error 0.06 s, 90 % under 0.16 s, up to 0.6 s.
 - Its speed is limited to 1.3×: beyond that words get lost.
 
 ### Voice comparison (2026-12-22, on a Mac)
@@ -26,6 +26,23 @@
 |---|---|---|
 | Supertonic F1 / F3 / M1 / M4 | 1.9 / 1.7 / 1.9 / 1.9 % | 8.1 / 7.6 / 7.9 / 7.3 % |
 | Apple Anna (compact) | 2.4 % | 8.6 % |
+
+### Speech server (2026-12-22, Unsloth Studio, Qwen3-TTS 1.7B CustomVoice Q8_0)
+- `UnslothRenderer` sends blocks of up to 700 characters to `/v1/audio/generate` with `persist: false`, so books don't end up in the server's history. `SpeechServerClient` loads the model and unloads another one if needed; the server refuses that during a running chat, then the app waits two minutes and gives up.
+- Audio whose length can't fit the text is generated again with another seed, three attempts at most. Dropped or wrong words inside a block of normal length are not noticed.
+- The server ignores the speed, so it is fixed at 1×; the player can change it.
+- Plain http is accepted for local addresses only, redirects are refused: both could expose the API key.
+
+8,857 characters of Kafka (1,406 words) that were not used for tuning, transcribed with Parakeet v3. The time error is measured against the recognizer's word times, without the constant offset. One passage per voice: differences of a point mean little.
+
+| Voice | Word errors | Time error, median / 90 % / 99 % |
+|---|---|---|
+| Dylan, Ryan, Vivian, Serena | 1.1 / 1.2 / 1.2 / 1.3 % | 0.09 / 0.26 / 1.5 s |
+| Uncle Fu, Sohee, Ono Anna, Eric | 1.4 / 1.8 / 2.0 / 2.3 % | 0.11 / 0.28 / 1.4 s |
+| Aiden | 5.6 % (drifts into English) | 0.09 / 0.23 / 0.4 s |
+| Supertonic F1 / F3 / M1, same text | 1.4 / 1.1 / 0.9 % | 0.06 / 0.16 / 0.3 s |
+
+Speed was 4.3× real time over the internet, about 2.3 hours for a 10 hour book. On a shorter first passage the errors were 0.9–4.0 %, with Sohee's words up to 5 s off. Word errors say nothing about accent or how natural a voice sounds.
 
 ### On an iPhone 15 Pro Max (2026-12-22, iOS 27.2.1, German)
 Measured with the voice test in Settings: 8 passages, 154 words, heard by Apple's on-device recognizer. That recognizer is weaker than Parakeet and the text is short, so a difference of one or two points means nothing.
@@ -40,7 +57,7 @@ An earlier run gave 12–22× for the same Supertonic voices. The first sentence
 
 The test (`VoiceTest`, `Transcriber`, `SpeechQuality`) stops when the app leaves the foreground, because suspended time would count as rendering time. `scripts/device_voicetest.sh` runs it from the Mac and fetches report and recordings.
 
-Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 test sentences, repeated and dropped words), Piper and everything else needing espeak-ng (GPL), Kokoro (no official German), XTTS, F5, and Phonon 40m (non-commercial). Not tested: Qwen3-TTS, Chatterbox.
+Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 test sentences, repeated and dropped words), Piper and everything else needing espeak-ng (GPL), Kokoro (no official German), XTTS, F5, and Phonon 40m (non-commercial). Not tested: Chatterbox.
 - A generated chapter is a list of parts, each an M4A plus word times. Finished parts survive pausing and relaunching. Parts are planned again if pronunciation or language moved their boundaries.
 - Background generation: `BGContinuedProcessingTask` on iOS 26+; earlier versions get a short grace period and continue when the app is opened.
 - Deleting a book keeps its audiobooks; finished chapters stay playable.
@@ -48,10 +65,11 @@ Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 te
 ## Status
 Done: import, library, collections, all reading modes, bookmarks, highlights, notes, search, speed reading, audiobook import, player, generation, read-along, pronunciation, export, English and German.
 
-Not verified yet (needs a real iPhone): speed over hours of generation, lock screen controls, playback and generation in the background, enhanced and premium voices, interruptions by calls.
+Not verified yet (needs a real iPhone): generating with the speech server in the background and after losing Wi-Fi, speed over hours of generation, lock screen controls, playback and generation in the background, enhanced and premium voices, interruptions by calls.
 
 Known limits
 - Neural voices now and then drop or blur a word, and stress names and foreign words wrongly; the pronunciation list helps.
+- With speech server voices, read-along can be off by one or two seconds for a sentence.
 - Numbers and abbreviations are written out for German only.
 - DRM-protected files cannot be opened.
 - MP3 chapters inside a single file are untested; separate MP3 files become one chapter each.

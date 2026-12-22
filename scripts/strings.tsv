@@ -118,6 +118,7 @@ audio.error.write	The audio could not be saved. Check your free storage.	Die Aud
 generate.start	Start	Starten
 generate.rate	Speaking speed	Sprechtempo
 generate.footer	Everything happens on your iPhone. You can listen to finished chapters while the rest is generated.	Alles geschieht auf deinem iPhone. Fertige Kapitel kannst du schon hören, während der Rest erzeugt wird.
+generate.footer.server	The text of the book is sent to your speech server. Keep the server reachable. You can listen to finished chapters while the rest is generated, and change the speed in the player.	Der Text des Buchs wird an deinen Sprachserver gesendet. Der Server muss erreichbar bleiben. Fertige Kapitel kannst du schon hören, während der Rest erzeugt wird. Das Tempo änderst du im Player.
 voice.title	Voice	Stimme
 voice.defaults	Default Voices	Standardstimmen
 voice.preview	Preview voice	Stimme anhören
@@ -125,6 +126,7 @@ voice.none	No voice is installed for this language.	Für diese Sprache ist keine
 voice.female	Female %lld	Weiblich %lld
 voice.male	Male %lld	Männlich %lld
 voice.neural	AI voice, works offline	KI-Stimme, funktioniert offline
+voice.server	AI voice, on your speech server	KI-Stimme, auf deinem Sprachserver
 voice.quality.0	Basic	Einfach
 voice.quality.1	Enhanced	Erweitert
 voice.quality.2	Premium	Premium
@@ -152,7 +154,23 @@ settings.reading	Reading	Lesen
 settings.about	About	Info
 settings.licenses	Licenses	Lizenzen
 settings.version	Version	Version
-settings.privacy.note	Books, audio and notes stay on this device. reader.pink never connects to the internet.	Bücher, Audio und Notizen bleiben auf diesem Gerät. reader.pink stellt keine Internetverbindung her.
+settings.privacy.note	Books, audio and notes stay on this device. reader.pink only connects to the speech server you enter yourself, and only sends it text you want to hear in one of its voices.	Bücher, Audio und Notizen bleiben auf diesem Gerät. reader.pink verbindet sich nur mit dem Sprachserver, den du selbst einträgst, und sendet ihm nur Text, den du mit einer seiner Stimmen hören willst.
+NSLocalNetworkUsageDescription	reader.pink connects to the speech server you entered in Settings, to generate audiobooks.	reader.pink verbindet sich mit dem Sprachserver aus deinen Einstellungen, um Hörbücher zu erzeugen.
+server.title	Speech Server	Sprachserver
+server.address	Address	Adresse
+server.key	API key	API-Schlüssel
+server.save	Save and Test	Sichern und testen
+server.remove	Remove Server	Server entfernen
+server.connected	Connected. The voices are now available for audiobooks.	Verbunden. Die Stimmen stehen jetzt für Hörbücher bereit.
+server.footer	Optional: generate audiobooks with Qwen3-TTS on your own computer running Unsloth Studio. The API key needs full access and is kept in the keychain of this device. Generating replaces another model that is loaded on the server, but never interrupts a running chat.	Optional: Erzeuge Hörbücher mit Qwen3-TTS auf deinem eigenen Rechner mit Unsloth Studio. Der API-Schlüssel braucht Vollzugriff und liegt im Schlüsselbund dieses Geräts. Beim Erzeugen wird ein anderes geladenes Modell auf dem Server ersetzt, ein laufender Chat aber nie unterbrochen.
+server.error.invalid	This is not a valid address.	Das ist keine gültige Adresse.
+server.error.insecure	Use https:// for servers on the internet. Otherwise others could read your API key.	Verwende https:// für Server im Internet. Sonst könnten andere deinen API-Schlüssel mitlesen.
+server.error.keychain	The API key could not be saved in the keychain.	Der API-Schlüssel konnte nicht im Schlüsselbund gesichert werden.
+server.error.notConfigured	This voice needs a speech server. Enter one in Settings.	Diese Stimme braucht einen Sprachserver. Trage ihn in den Einstellungen ein.
+server.error.unreachable	The speech server cannot be reached. Finished parts are kept.	Der Sprachserver ist nicht erreichbar. Fertige Teile bleiben erhalten.
+server.error.unauthorized	The speech server rejected the API key.	Der Sprachserver hat den API-Schlüssel abgelehnt.
+server.error.busy	The speech server is busy with a chat. Try again later.	Der Sprachserver ist mit einem Chat beschäftigt. Versuche es später erneut.
+server.error.failed	The speech server reported an error: %@	Der Sprachserver meldet einen Fehler: %@
 NSSpeechRecognitionUsageDescription	The voice test listens to its own recordings to find words that are hard to understand. This happens on your device only.	Der Stimmentest hört seine eigenen Aufnahmen ab, um schwer verständliche Wörter zu finden. Das geschieht nur auf deinem Gerät.
 voicetest.title	Voice Test	Stimmentest
 voicetest.language	Language	Sprache

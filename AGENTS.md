@@ -1,6 +1,6 @@
 # AGENTS.md — reader.pink
 
-iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and listening to audiobooks (imported, or generated on the device from an EPUB). Read `docs/PLAN.md` for architecture and status.
+iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and listening to audiobooks (imported, or generated from an EPUB on the device or on the user's own speech server). Read `docs/PLAN.md` for architecture and status.
 
 ## Hard rules
 - Names: display `reader.pink`, target `ReaderPink`, bundle `pink.reader.app`, package `Packages/ReaderCore`.
@@ -8,7 +8,7 @@ iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and 
 - No SwiftUI/UIKit imports in `Packages/`. Views, view models, and WebKit/AVPlayer adapters live in `App/`.
 - **Text offsets are UTF-16 and must match between `TextBlock.text` and the DOM.** Any change to `ChapterParser` or `reader.js` must keep `domTextMatchesParsedText` green; positions, highlights, search, and read-along all depend on it.
 - Book content is untrusted: page JavaScript stays disabled, remote loads stay blocked, app scripts run in the isolated `reader` content world.
-- No network access and no telemetry.
+- No telemetry. The only network access is `SpeechServerClient`, to the speech server the user enters. It is off by default, its voices are never chosen automatically, and the API key stays in the keychain (never in logs, settings, or git).
 - Dependencies need a row in `docs/LICENSES.md` first and their license text in `App/Resources/Acknowledgements`. No GPL/LGPL/AGPL.
 - Neural voice files are not in git: run `scripts/fetch_voices.sh` (part of `verify.sh`). Never change the pinned revision without repeating the comparison in `docs/PLAN.md`.
 - Never edit a shipped migration; add a new one plus a test migrating from the previous version.

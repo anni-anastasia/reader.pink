@@ -326,6 +326,31 @@ private final class SilentRenderer: PartRendering {
         #expect((0.8...4).contains(rendered.duration) && rendered.marks.count == 5)
     }
 
+    @Test func speechServerIsKeptAndOnlyUsedWhenChosen() throws {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let shared = AppVoices.renderer.unsloth
+        let before = shared.server
+        defer { shared.server = before }
+        let store = SpeechServerStore(defaults: defaults, renderer: shared)
+        #expect(store.server == nil && !AppVoices.voices(for: "de").contains { AppVoices.isRemote($0.id) })
+
+        let server = try SpeechServer(address: "https://\(UUID().uuidString.lowercased()).example.com", key: "secret")
+        try store.save(server)
+        #expect(shared.server == server)
+        #expect(!defaults.dictionaryRepresentation().values.contains { "\($0)".contains("secret") })
+        #expect(AppVoices.voices(for: "de").filter { AppVoices.isRemote($0.id) }.count == 9)
+        #expect(AppVoices.best(for: "de", preferred: nil).map { AppVoices.isRemote($0.id) } == false)
+        #expect(AppVoices.best(for: "de", preferred: "unsloth.eric")?.id == "unsloth.eric")
+        #expect(
+            !VoiceTest.voices(for: "de", all: true, preferred: "unsloth.eric").contains { AppVoices.isRemote($0.id) })
+
+        #expect(SpeechServerStore(defaults: defaults, renderer: shared).server == server)
+        store.remove()
+        #expect(shared.server == nil && SpeechServerStore(defaults: defaults, renderer: shared).server == nil)
+        // A chosen voice falls back to one on the device.
+        #expect(AppVoices.best(for: "de", preferred: "unsloth.eric").map { AppVoices.isRemote($0.id) } == false)
+    }
+
     @Test func realGermanVoiceRenders() async throws {
         guard let best = VoiceCatalog.best(for: "de", preferred: nil) else { return }
         let world = try await World(renderer: AppVoices.renderer)

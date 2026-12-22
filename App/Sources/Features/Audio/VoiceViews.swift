@@ -9,6 +9,7 @@ import SwiftUI
 @MainActor
 final class VoicePreview {
     private(set) var loading: String?
+    private(set) var error: String?
     private let synthesizer = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
     private var task: Task<Void, Never>?
@@ -22,7 +23,7 @@ final class VoicePreview {
             : voice.language.hasPrefix("en")
                 ? "It was late in the evening when she crossed the bridge into the old town." : AppVoices.name(voice)
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        guard AppVoices.isNeural(voice.id) else {
+        guard AppVoices.isNeural(voice.id) || AppVoices.isRemote(voice.id) else {
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = AVSpeechSynthesisVoice(identifier: voice.id)
             synthesizer.speak(utterance)
@@ -34,19 +35,24 @@ final class VoicePreview {
             defer { try? FileManager.default.removeItem(at: url) }
             let segment = SpeechSegment(
                 blockIndex: 0, range: TextSpan(start: 0, end: text.utf16.count), text: text, language: voice.language)
-            let rendered = try? await AppVoices.renderer.render(
-                SpeechPart(index: 0, segments: [segment]), voiceId: voice.id, rate: 1, to: url)
-            guard !Task.isCancelled else { return }
+            do {
+                _ = try await AppVoices.renderer.render(
+                    SpeechPart(index: 0, segments: [segment]), voiceId: voice.id, rate: 1, to: url)
+                guard !Task.isCancelled else { return }
+                player = try AVAudioPlayer(data: try Data(contentsOf: url))
+                player?.play()
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.error = GenerationController.describe(error)
+            }
             loading = nil
-            guard rendered != nil, let data = try? Data(contentsOf: url) else { return }
-            player = try? AVAudioPlayer(data: data)
-            player?.play()
         }
     }
 
     func stop() {
         task?.cancel()
         loading = nil
+        error = nil
         player?.stop()
         synthesizer.stopSpeaking(at: .immediate)
     }
@@ -87,6 +93,7 @@ struct VoicePicker: View {
                 }
                 .buttonStyle(.plain)
             }
+            if let error = preview.error { Text(verbatim: error).font(.footnote).foregroundStyle(.red) }
             if voices.isEmpty { Text("voice.none").foregroundStyle(.secondary) }
             if !voices.contains(where: { $0.quality > .basic }) {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -116,18 +123,21 @@ struct GenerateView: View {
     @State private var voiceId: String?
     @State private var rate = 1.0
     @State private var isStarting = false
+    private var isRemote: Bool { voiceId.map(AppVoices.isRemote) == true }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     LabeledContent("book.language", value: languageName(book.effectiveLanguage))
-                    Stepper(value: $rate, in: AppVoices.rates(voiceId), step: 0.1) {
-                        LabeledContent(
-                            "generate.rate", value: "\(rate.formatted(.number.precision(.fractionLength(1))))×")
+                    if !isRemote {
+                        Stepper(value: $rate, in: AppVoices.rates(voiceId), step: 0.1) {
+                            LabeledContent(
+                                "generate.rate", value: "\(rate.formatted(.number.precision(.fractionLength(1))))×")
+                        }
                     }
                 } footer: {
-                    Text("generate.footer")
+                    Text(isRemote ? "generate.footer.server" : "generate.footer")
                 }
                 Section("voice.title") { VoicePicker(language: book.effectiveLanguage, selection: $voiceId) }
             }

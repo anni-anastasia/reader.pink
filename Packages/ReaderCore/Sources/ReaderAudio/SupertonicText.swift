@@ -89,8 +89,55 @@ enum SupertonicText {
 enum WordEstimate {
     /// Start of each word in seconds.
     static func starts(of words: [String], in samples: [Float], sampleRate: Double) -> [Double] {
-        let duration = Double(samples.count) / sampleRate
+        starts(
+            of: words, speech: stretches(in: samples, sampleRate: sampleRate),
+            duration: Double(samples.count) / sampleRate)
+    }
+
+    /// The same for several sentences. In long audio small errors add up, so the sentences are matched with the pauses
+    /// first: every sentence gets about the time its length asks for, and long pauses are preferred as its end.
+    static func starts(ofSentences sentences: [[String]], in samples: [Float], sampleRate: Double) -> [[Double]] {
         let speech = stretches(in: samples, sampleRate: sampleRate)
+        let duration = Double(samples.count) / sampleRate
+        let count = sentences.count
+        guard count > 1, speech.count >= count else {
+            var rest = starts(of: sentences.flatMap { $0 }, speech: speech, duration: duration)[...]
+            return sentences.map { sentence in
+                defer { rest = rest.dropFirst(sentence.count) }
+                return Array(rest.prefix(sentence.count))
+            }
+        }
+        var spoken = [0.0]
+        for stretch in speech { spoken.append(spoken[spoken.count - 1] + stretch.upperBound - stretch.lowerBound) }
+        let weights = sentences.map { $0.reduce(0) { $0 + weight($1) } }
+        let perWeight = spoken[speech.count] / max(weights.reduce(0, +), 0.001)
+
+        // best[i][k]: cheapest way to spread the first k stretches over the first i sentences.
+        var best = [[(cost: Double, from: Int)]](
+            repeating: Array(repeating: (.infinity, 0), count: speech.count + 1), count: count + 1)
+        best[0][0].cost = 0
+        for i in 1...count {
+            let expected = weights[i - 1] * perWeight, spread = 0.1 * expected + 0.2
+            for k in i...speech.count {
+                let pause = k < speech.count ? speech[k].lowerBound - speech[k - 1].upperBound : 0
+                for j in (i - 1)..<k where best[i - 1][j].cost < .infinity {
+                    let off = (spoken[k] - spoken[j] - expected) / spread
+                    let cost = best[i - 1][j].cost + off * off - 12 * min(pause, 0.6)
+                    if cost < best[i][k].cost { best[i][k] = (cost, j) }
+                }
+            }
+        }
+        var result: [[Double]] = []
+        var end = speech.count
+        for i in stride(from: count, to: 0, by: -1) {
+            let from = best[i][end].from
+            result.append(starts(of: sentences[i - 1], speech: Array(speech[from..<end]), duration: duration))
+            end = from
+        }
+        return result.reversed()
+    }
+
+    private static func starts(of words: [String], speech: [Range<Double>], duration: Double) -> [Double] {
         guard let first = speech.first, let last = speech.last, !words.isEmpty else {
             return words.indices.map { duration * Double($0) / Double(max(1, words.count)) }
         }
@@ -100,19 +147,8 @@ enum WordEstimate {
 
         // Fixed points: (weight spoken so far, time the last word ends, time the next one starts).
         var anchors: [(weight: Double, end: Double, start: Double)] = [(0, first.lowerBound, first.lowerBound)]
-        let spoken = speech.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
-        let perWeight = spoken / max(before[words.count], 0.001)
-        var word = 1
-        var spokenBefore = 0.0
-        for (stretch, next) in zip(speech, speech.dropFirst()) {
-            spokenBefore += stretch.upperBound - stretch.lowerBound
-            let candidates = (word..<max(word, words.count)).filter { endsInPause(words[$0 - 1]) }
-            func distance(_ i: Int) -> Double { abs(before[i] * perWeight - spokenBefore) }
-            guard let match = candidates.min(by: { distance($0) < distance($1) }), distance(match) < 0.6 else {
-                continue
-            }
-            anchors.append((before[match], stretch.upperBound, next.lowerBound))
-            word = match + 1
+        for (stretch, word) in pauses(in: speech, words: words, before: before) {
+            anchors.append((before[word], speech[stretch - 1].upperBound, speech[stretch].lowerBound))
         }
         anchors.append((before[words.count], last.upperBound, last.upperBound))
 
@@ -123,6 +159,49 @@ enum WordEstimate {
             let fraction = (before[i] - from.weight) / max(to.weight - from.weight, 0.001)
             return from.start + fraction * (to.end - from.start)
         }
+    }
+
+    /// Which pauses lie between which words: (stretches before the pause, words before it), ascending. Weighs how well
+    /// the words fill the time between pauses against how likely a speaker is to pause there. The constants were tuned
+    /// with recordings of 9 voices and the word times of a speech recognizer.
+    private static func pauses(
+        in speech: [Range<Double>], words: [String], before: [Double]
+    ) -> [(stretch: Int, word: Int)] {
+        guard speech.count > 1, words.count > 1 else { return [] }
+        var spoken = [0.0], ignored = [0.0]
+        for (i, stretch) in speech.enumerated() {
+            spoken.append(spoken[i] + stretch.upperBound - stretch.lowerBound)
+            // Pauses inside of words are short.
+            let pause = i + 1 < speech.count ? speech[i + 1].lowerBound - stretch.upperBound : 0
+            ignored.append(ignored[i] + max(0, pause - 0.09) * 8)
+        }
+        let perWeight = spoken[speech.count] / max(before[words.count], 0.001)
+        struct Step { var cost = Double.infinity, stretch = 0, word = 0 }
+        var best = [[Step]](
+            repeating: [Step](repeating: Step(), count: words.count + 1), count: speech.count + 1)
+        best[0][0].cost = 0
+        for k in 1...speech.count {
+            for i in 1...words.count where (k == speech.count) == (i == words.count) {
+                let isEnd = k == speech.count
+                let pause = isEnd ? 0 : speech[k].lowerBound - speech[k - 1].upperBound
+                let here = isEnd ? 0 : endsInPause(words[i - 1]) ? -min(pause, 0.5) * 8 : 1.5
+                for j in 0..<k {
+                    for h in 0..<i where best[j][h].cost < .infinity {
+                        let expected = (before[i] - before[h]) * perWeight
+                        let off = (spoken[k] - spoken[j] - expected) / (0.2 * expected + 0.15)
+                        let cost = best[j][h].cost + off * off + ignored[k - 1] - ignored[j] + here
+                        if cost < best[k][i].cost { best[k][i] = Step(cost: cost, stretch: j, word: h) }
+                    }
+                }
+            }
+        }
+        var result: [(stretch: Int, word: Int)] = []
+        var step = best[speech.count][words.count]
+        while step.stretch > 0 {
+            result.append((step.stretch, step.word))
+            step = best[step.stretch][step.word]
+        }
+        return result.reversed()
     }
 
     private static func endsInPause(_ word: String) -> Bool { word.last.map { !$0.isLetter && !$0.isNumber } ?? false }

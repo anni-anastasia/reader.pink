@@ -85,14 +85,15 @@ public final class SupertonicRenderer: PartRendering {
     }
 
     /// The model surrounds speech with silence of varying length. Pauses are up to the planner.
-    private static func trimmed(_ samples: [Float], pause: Double) -> [Float] {
-        let rate = SupertonicModel.sampleRate
+    static func trimmed(
+        _ samples: [Float], sampleRate rate: Double = SupertonicModel.sampleRate, pause: Double
+    ) -> [Float] {
         let speech = WordEstimate.stretches(in: samples, sampleRate: rate)
         guard let first = speech.first, let last = speech.last else { return [] }
         let start = max(0, Int((first.lowerBound - 0.04) * rate)), wanted = Int((last.upperBound + pause) * rate)
         var result = Array(samples[start..<min(samples.count, wanted)])
         // No clicks where the model is cut off or padded.
-        let fade = min(441, result.count)
+        let fade = min(Int(rate / 100), result.count)
         for i in 0..<fade {
             result[i] *= Float(i) / Float(fade)
             result[result.count - 1 - i] *= Float(i) / Float(fade)
@@ -104,11 +105,18 @@ public final class SupertonicRenderer: PartRendering {
 /// Picks the engine a voice belongs to.
 public final class SpeechRenderer: PartRendering {
     public let supertonic: SupertonicRenderer?
+    public let unsloth: UnslothRenderer
     private let system = SystemSpeechRenderer()
 
-    public init(supertonic: SupertonicRenderer?) { self.supertonic = supertonic }
+    public init(supertonic: SupertonicRenderer?, unsloth: UnslothRenderer = UnslothRenderer()) {
+        self.supertonic = supertonic
+        self.unsloth = unsloth
+    }
 
     public func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
+        if let voiceId, voiceId.hasPrefix(UnslothRenderer.prefix) {
+            return try await unsloth.render(part, voiceId: voiceId, rate: rate, to: url)
+        }
         guard let voiceId, voiceId.hasPrefix(SupertonicRenderer.prefix) else {
             return try await system.render(part, voiceId: voiceId, rate: rate, to: url)
         }

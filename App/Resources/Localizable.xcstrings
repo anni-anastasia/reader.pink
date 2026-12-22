@@ -886,6 +886,23 @@
         }
       }
     },
+    "generate.footer.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text of the book is sent to your speech server. Keep the server reachable. You can listen to finished chapters while the rest is generated, and change the speed in the player."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text des Buchs wird an deinen Sprachserver gesendet. Der Server muss erreichbar bleiben. Fertige Kapitel kannst du schon hören, während der Rest erzeugt wird. Das Tempo änderst du im Player."
+          }
+        }
+      }
+    },
     "generate.rate": {
       "extractionState": "manual",
       "localizations": {
@@ -1957,6 +1974,261 @@
         }
       }
     },
+    "server.address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
+          }
+        }
+      }
+    },
+    "server.connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected. The voices are now available for audiobooks."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden. Die Stimmen stehen jetzt für Hörbücher bereit."
+          }
+        }
+      }
+    },
+    "server.error.busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The speech server is busy with a chat. Try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Sprachserver ist mit einem Chat beschäftigt. Versuche es später erneut."
+          }
+        }
+      }
+    },
+    "server.error.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The speech server reported an error: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Sprachserver meldet einen Fehler: %@"
+          }
+        }
+      }
+    },
+    "server.error.insecure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use https:// for servers on the internet. Otherwise others could read your API key."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwende https:// für Server im Internet. Sonst könnten andere deinen API-Schlüssel mitlesen."
+          }
+        }
+      }
+    },
+    "server.error.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a valid address."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine gültige Adresse."
+          }
+        }
+      }
+    },
+    "server.error.keychain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The API key could not be saved in the keychain."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der API-Schlüssel konnte nicht im Schlüsselbund gesichert werden."
+          }
+        }
+      }
+    },
+    "server.error.notConfigured": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This voice needs a speech server. Enter one in Settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Stimme braucht einen Sprachserver. Trage ihn in den Einstellungen ein."
+          }
+        }
+      }
+    },
+    "server.error.unauthorized": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The speech server rejected the API key."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Sprachserver hat den API-Schlüssel abgelehnt."
+          }
+        }
+      }
+    },
+    "server.error.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The speech server cannot be reached. Finished parts are kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Sprachserver ist nicht erreichbar. Fertige Teile bleiben erhalten."
+          }
+        }
+      }
+    },
+    "server.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: generate audiobooks with Qwen3-TTS on your own computer running Unsloth Studio. The API key needs full access and is kept in the keychain of this device. Generating replaces another model that is loaded on the server, but never interrupts a running chat."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: Erzeuge Hörbücher mit Qwen3-TTS auf deinem eigenen Rechner mit Unsloth Studio. Der API-Schlüssel braucht Vollzugriff und liegt im Schlüsselbund dieses Geräts. Beim Erzeugen wird ein anderes geladenes Modell auf dem Server ersetzt, ein laufender Chat aber nie unterbrochen."
+          }
+        }
+      }
+    },
+    "server.key": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API key"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel"
+          }
+        }
+      }
+    },
+    "server.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server entfernen"
+          }
+        }
+      }
+    },
+    "server.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and Test"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern und testen"
+          }
+        }
+      }
+    },
+    "server.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech Server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachserver"
+          }
+        }
+      }
+    },
     "settings.about": {
       "extractionState": "manual",
       "localizations": {
@@ -2048,13 +2320,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Books, audio and notes stay on this device. reader.pink never connects to the internet."
+            "value": "Books, audio and notes stay on this device. reader.pink only connects to the speech server you enter yourself, and only sends it text you want to hear in one of its voices."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bücher, Audio und Notizen bleiben auf diesem Gerät. reader.pink stellt keine Internetverbindung her."
+            "value": "Bücher, Audio und Notizen bleiben auf diesem Gerät. reader.pink verbindet sich nur mit dem Sprachserver, den du selbst einträgst, und sendet ihm nur Text, den du mit einer seiner Stimmen hören willst."
           }
         }
       }
@@ -2616,6 +2888,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premium"
+          }
+        }
+      }
+    },
+    "voice.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI voice, on your speech server"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Stimme, auf deinem Sprachserver"
           }
         }
       }

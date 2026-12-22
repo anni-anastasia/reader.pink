@@ -241,7 +241,7 @@ final class GenerationController {
         }
     }
 
-    private static func describe(_ error: any Error) -> String {
+    static func describe(_ error: any Error) -> String {
         switch error {
         case SpeechError.noVoice(let language): localized("audio.error.noVoice", languageName(language))
         case GenerationError.bookMissing: localized("audio.error.bookMissing")

@@ -24,6 +24,16 @@ struct SettingsView: View {
                         Text(verbatim: languageName(language))
                     }
                 }
+                NavigationLink {
+                    SpeechServerView()
+                } label: {
+                    // An empty value would leave the row without an accessibility label.
+                    if let host = env.speechServer.server?.url.host() {
+                        LabeledContent("server.title", value: host)
+                    } else {
+                        Text("server.title")
+                    }
+                }
                 NavigationLink("voicetest.title") { VoiceTestView() }
             }
             Section("settings.about") {

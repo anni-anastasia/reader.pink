@@ -89,9 +89,10 @@ final class VoiceTest {
         }
     }
 
-    /// The default voice and the best one of the other kind, or all.
+    /// The default voice and the best one of the other kind, or all. Only voices that run on this device.
     static func voices(for language: String, all: Bool, preferred: String?) -> [Voice] {
-        let voices = AppVoices.voices(for: language)
+        let voices = AppVoices.voices(for: language).filter { !AppVoices.isRemote($0.id) }
+        let preferred = voices.contains { $0.id == preferred } ? preferred : nil
         guard !all, let first = AppVoices.best(for: language, preferred: preferred) else { return voices }
         let isNeural = AppVoices.isNeural(first.id)
         let other =
