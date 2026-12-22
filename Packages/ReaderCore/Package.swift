@@ -35,7 +35,9 @@ let package = Package(
         .testTarget(name: "ReaderTextTests", dependencies: ["ReaderText", "ReaderModels"]),
         .testTarget(name: "ReaderEPUBTests", dependencies: ["ReaderEPUB", "ReaderModels", "ReaderText"]),
         .testTarget(name: "ReaderStoreTests", dependencies: ["ReaderStore", "ReaderModels"]),
-        .testTarget(name: "ReaderAudioTests", dependencies: ["ReaderAudio", "ReaderModels", "ReaderText"]),
+        .testTarget(
+            name: "ReaderAudioTests", dependencies: ["ReaderAudio", "ReaderModels", "ReaderText"],
+            exclude: ["Fixtures"]),
     ],
     swiftLanguageModes: [.v6]
 )
