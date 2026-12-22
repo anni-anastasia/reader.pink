@@ -18,5 +18,8 @@ Package.resolved.orig
 *.swp
 xcuserdata/
 
+# Your own signing team: Config/Signing.xcconfig
+Config/Local.xcconfig
+
 # Speech models: scripts/fetch_voices.sh
 App/Voices/

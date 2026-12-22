@@ -13,7 +13,7 @@ struct SpeechServerView: View {
     var body: some View {
         Form {
             Section {
-                TextField("server.address", text: $address, prompt: Text(verbatim: "http://192.168.1.20:8890"))
+                TextField("server.address", text: $address, prompt: Text(verbatim: "http://my-server.local:8890"))
                     .keyboardType(.URL).textContentType(.URL)
                 SecureField("server.key", text: $key)
             } footer: {

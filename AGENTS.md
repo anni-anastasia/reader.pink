@@ -4,7 +4,7 @@ iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and 
 
 ## Hard rules
 - Names: display `reader.pink`, target `ReaderPink`, bundle `pink.reader.app`, package `Packages/ReaderCore`.
-- Never edit the `.xcodeproj`: edit `project.yml`, then run `xcodegen generate`.
+- Never edit the `.xcodeproj`: edit `project.yml`, then run `xcodegen generate`. The signing team belongs in `Config/Local.xcconfig` (not in git).
 - No SwiftUI/UIKit imports in `Packages/`. Views, view models, and WebKit/AVPlayer adapters live in `App/`.
 - **Text offsets are UTF-16 and must match between `TextBlock.text` and the DOM.** Any change to `ChapterParser` or `reader.js` must keep `domTextMatchesParsedText` green; positions, highlights, search, and read-along all depend on it.
 - Book content is untrusted: page JavaScript stays disabled, remote loads stay blocked, app scripts run in the isolated `reader` content world.
@@ -15,7 +15,7 @@ iOS 18+ SwiftUI app for reading EPUBs (paged, scroll, focus, speed reading) and 
 - Strings: edit `scripts/strings.tsv` (key, English, German), then run `scripts/strings.py`. Never edit `Localizable.xcstrings` by hand.
 - After every change: 0 errors, 0 warnings, tests green. Report red results honestly.
 
-## Simulator safety (a kernel panic happened on this Mac, 2026-11-15)
+## Simulator safety (heavy simulator use can crash the Mac)
 - Prefer package tests on the macOS host. Run `xcrun simctl shutdown all` before and after simulator runs and use only `iPhone 17`. `xcodebuild build` is always safe.
 
 ## Commands

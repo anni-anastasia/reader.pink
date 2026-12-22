@@ -1,0 +1,4 @@
+// Signing for running on a real iPhone. The simulator needs none of this.
+// Create Config/Local.xcconfig (not in git) with your own team:
+//   DEVELOPMENT_TEAM = ABCDE12345
+#include? "Local.xcconfig"

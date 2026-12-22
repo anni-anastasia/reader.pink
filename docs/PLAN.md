@@ -27,7 +27,7 @@
 | Supertonic F1 / F3 / M1 / M4 | 1.9 / 1.7 / 1.9 / 1.9 % | 8.1 / 7.6 / 7.9 / 7.3 % |
 | Apple Anna (compact) | 2.4 % | 8.6 % |
 
-### Speech server (2026-12-22, Qwen3-TTS 1.7B CustomVoice on qwentts.cpp, behind the user's own gateway)
+### Speech server (2026-12-22, Qwen3-TTS 1.7B CustomVoice on qwentts.cpp, behind a self-hosted gateway)
 - API: `POST /v1/audio/speech` (WAV), `GET /v1/audio/voices` (used to check address and key), `POST /v1/audio/release` (after the last book in the queue). The gateway loads and unloads models by itself; chats on the same machine fail while a book is generated.
 - `ServerRenderer` sends all blocks of a part at once (up to 700 characters each), and `GenerationController` renders six parts at a time (`partsAtOnce`). The gateway speaks eight blocks at once and queues the rest. `URLSession` allows only four connections per server on iOS by default, so the limit is raised.
 - The gateway finishes requests even after the app has cancelled them. After pausing, it stays busy for up to about half a minute.
@@ -51,7 +51,7 @@ Dylan and especially Sohee make pauses of 1.5 s and more. "Kapitel 1." was under
 
 To repeat the speed test: `SPEECH_SERVER=http://… SPEECH_SERVER_KEY=… SPEECH_TEXT=/file.txt swift test --package-path Packages/ReaderCore --filter realServer`.
 
-### On an iPhone 15 Pro Max (2026-12-22, iOS 27.2.1, German)
+### On an iPhone with A17 Pro (2026-12-22, iOS 27, German)
 Measured with the voice test in Settings: 8 passages, 154 words, heard by Apple's on-device recognizer. That recognizer is weaker than Parakeet and the text is short, so a difference of one or two points means nothing.
 
 | Voice | Speed (× real time) | Word errors | Peak memory of the app |
