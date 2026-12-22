@@ -27,6 +27,19 @@
 | Supertonic F1 / F3 / M1 / M4 | 1.9 / 1.7 / 1.9 / 1.9 % | 8.1 / 7.6 / 7.9 / 7.3 % |
 | Apple Anna (compact) | 2.4 % | 8.6 % |
 
+### On an iPhone 15 Pro Max (2026-12-22, iOS 27.2.1, German)
+Measured with the voice test in Settings: 8 passages, 154 words, heard by Apple's on-device recognizer. That recognizer is weaker than Parakeet and the text is short, so a difference of one or two points means nothing.
+
+| Voice | Speed (× real time) | Word errors | Peak memory of the app |
+|---|---|---|---|
+| Supertonic, 10 voices | 21–26 | 3.2–6.5 % (F1 and F5 lowest) | 159–172 MB |
+| Apple Anna / Helena / Martin (compact) | 3.7 / 3.3 / 2.7 | 8.4 / 7.1 / 5.2 % | not separable |
+| Apple Eloquence (Eddy, Flo, Grandma, Grandpa) | 37 | 33–46 % | not separable |
+
+An earlier run gave 12–22× for the same Supertonic voices. The first sentence after installing takes 10 s, later ones 0.3 s. The phone stayed cool, but the longest run took only a few minutes.
+
+The test (`VoiceTest`, `Transcriber`, `SpeechQuality`) stops when the app leaves the foreground, because suspended time would count as rendering time. `scripts/device_voicetest.sh` runs it from the Mac and fetches report and recordings.
+
 Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 test sentences, repeated and dropped words), Piper and everything else needing espeak-ng (GPL), Kokoro (no official German), XTTS, F5, and Phonon 40m (non-commercial). Not tested: Qwen3-TTS, Chatterbox.
 - A generated chapter is a list of parts, each an M4A plus word times. Finished parts survive pausing and relaunching. Parts are planned again if pronunciation or language moved their boundaries.
 - Background generation: `BGContinuedProcessingTask` on iOS 26+; earlier versions get a short grace period and continue when the app is opened.
@@ -35,7 +48,7 @@ Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 te
 ## Status
 Done: import, library, collections, all reading modes, bookmarks, highlights, notes, search, speed reading, audiobook import, player, generation, read-along, pronunciation, export, English and German.
 
-Not verified yet (needs a real iPhone): speed and memory use of the neural voices, lock screen controls, playback and generation in the background, enhanced and premium voices, interruptions by calls.
+Not verified yet (needs a real iPhone): speed over hours of generation, lock screen controls, playback and generation in the background, enhanced and premium voices, interruptions by calls.
 
 Known limits
 - Neural voices now and then drop or blur a word, and stress names and foreign words wrongly; the pronunciation list helps.

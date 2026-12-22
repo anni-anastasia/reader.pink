@@ -29,6 +29,9 @@ public final class SupertonicRenderer: PartRendering {
         return voices.map { Voice(id: prefix + $0, name: $0, language: language, quality: .premium) }
     }
 
+    /// Frees the memory of the models. They load again when needed.
+    public func unload() async { await model.unload() }
+
     public func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
         try await PartWriter.write(to: url, sampleRate: SupertonicModel.sampleRate) { writer in
             var marks: [SpokenMark] = []

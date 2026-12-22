@@ -153,3 +153,32 @@ settings.about	About	Info
 settings.licenses	Licenses	Lizenzen
 settings.version	Version	Version
 settings.privacy.note	Books, audio and notes stay on this device. reader.pink never connects to the internet.	Bücher, Audio und Notizen bleiben auf diesem Gerät. reader.pink stellt keine Internetverbindung her.
+NSSpeechRecognitionUsageDescription	The voice test listens to its own recordings to find words that are hard to understand. This happens on your device only.	Der Stimmentest hört seine eigenen Aufnahmen ab, um schwer verständliche Wörter zu finden. Das geschieht nur auf deinem Gerät.
+voicetest.title	Voice Test	Stimmentest
+voicetest.language	Language	Sprache
+voicetest.voices	Voices	Stimmen
+voicetest.voices.some	Default and comparison	Standard und Vergleich
+voicetest.voices.all	All	Alle
+voicetest.start	Start Test	Test starten
+voicetest.busy	An audiobook is being generated. Pause it first, otherwise the speed would be wrong.	Gerade wird ein Hörbuch erzeugt. Halte es zuerst an, sonst wäre die Geschwindigkeit falsch.
+voicetest.footer	The voices read the same sentences. The test measures how fast they are and how many words your iPhone understands correctly. Keep the app open.	Die Stimmen lesen dieselben Sätze. Gemessen wird, wie schnell sie sind und wie viele Wörter dein iPhone richtig versteht. Lass die App dabei geöffnet.
+voicetest.results.footer	The recognizer makes mistakes too, so only differences between voices matter. How pleasant a voice sounds is for you to judge: tap it to listen.	Auch die Erkennung macht Fehler, daher zählen nur die Unterschiede zwischen den Stimmen. Wie angenehm eine Stimme klingt, entscheidest du: Tippe sie zum Anhören an.
+voicetest.results.unavailable	Word errors were not measured. Allow speech recognition for reader.pink in the iOS Settings app, and add a keyboard with dictation in this language.	Wortfehler wurden nicht gemessen. Erlaube reader.pink in der iOS-App „Einstellungen“ die Spracherkennung und füge eine Tastatur mit Diktierfunktion in dieser Sprache hinzu.
+voicetest.summary.speed	%@× real time	%@× Echtzeit
+voicetest.summary.errors	%@ word errors	%@ Wortfehler
+voicetest.speed	Speed (× real time)	Geschwindigkeit (× Echtzeit)
+voicetest.tenHours	Time for a 10-hour audiobook	Dauer für 10 Stunden Hörbuch
+voicetest.startTime	First sentence after	Erster Satz nach
+voicetest.errors	Word errors	Wortfehler
+voicetest.memory	Peak memory	Höchster Speicherbedarf
+voicetest.heat	Temperature	Temperatur
+voicetest.heat.0	Normal	Normal
+voicetest.heat.1	Slightly warm	Leicht erhöht
+voicetest.heat.2	Hot	Heiß
+voicetest.heat.3	Too hot	Zu heiß
+voicetest.useAsDefault	Use as Default Voice	Als Standardstimme verwenden
+voicetest.samples	Samples	Hörproben
+voicetest.heard	Understood differently	Anders verstanden
+voicetest.issue.silent	No speech in the recording	Keine Sprache in der Aufnahme
+voicetest.issue.clipped	The recording is distorted	Die Aufnahme ist übersteuert
+voicetest.issue.longPause	Unusually long pause	Ungewöhnlich lange Pause

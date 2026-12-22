@@ -63,6 +63,8 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>The voice test listens to its own recordings to find words that are hard to understand. This happens on your device only.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -15,6 +15,7 @@ final class AppEnvironment {
     let settings: ReaderSettings
     let player: PlayerController
     let generation: GenerationController
+    let voiceTest: VoiceTest
 
     /// Bumped whenever books or audiobooks change, so lists reload via `.task(id:)`.
     private(set) var revision = 0
@@ -33,6 +34,7 @@ final class AppEnvironment {
         generation = GenerationController(
             library: library, audio: audio, files: files, settings: settings, renderer: renderer,
             defaults: defaults)
+        voiceTest = VoiceTest(directory: files.base.appendingPathComponent("voicetest"), renderer: renderer)
         generation.onChange = { [weak self] in
             self?.dataDidChange()
             Task { await self?.player.refreshTracks() }

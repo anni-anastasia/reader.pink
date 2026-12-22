@@ -144,5 +144,8 @@ final class WalkthroughTests: XCTestCase {
         app.tabBars.buttons["Einstellungen"].tap()
         sleep(1)
         shot("21-settings")
+        tap("Stimmentest")
+        XCTAssertTrue(button("Test starten").waitForExistence(timeout: 5))
+        shot("22-voice-test")
     }
 }

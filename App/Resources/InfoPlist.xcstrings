@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The voice test listens to its own recordings to find words that are hard to understand. This happens on your device only."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Stimmentest hört seine eigenen Aufnahmen ab, um schwer verständliche Wörter zu finden. Das geschieht nur auf deinem Gerät."
+          }
+        }
+      }
+    }
+  }
+}

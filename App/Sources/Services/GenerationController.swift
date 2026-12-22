@@ -47,6 +47,7 @@ final class GenerationController {
         queue = defaults.stringArray(forKey: Self.key) ?? []
     }
 
+    var isWorking: Bool { workingOn != nil }
     func isActive(_ id: EntityID) -> Bool { queue.contains(id) }
 
     // MARK: Control

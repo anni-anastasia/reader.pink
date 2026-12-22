@@ -24,6 +24,7 @@ scripts/verify.sh            # strings → lint → package build+tests → xcod
 scripts/verify.sh --no-sim   # same, but only builds the app
 swift test --package-path Packages/ReaderCore [--filter ReaderEPUBTests]
 READER_BOOKS=/folder/with/epubs swift test --package-path Packages/ReaderCore --filter realBooks   # check real books
+scripts/device_voicetest.sh <udid> <out folder> [de|en] [all]   # voice speed and quality on a connected iPhone
 scripts/make_sample.py       # rebuilds the sample EPUB used by the app tests
 ```
 - `ReaderAudioTests` render real speech and need the macOS voices Anna, Samantha, and Eddy (German).

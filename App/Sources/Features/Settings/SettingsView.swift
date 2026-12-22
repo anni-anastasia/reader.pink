@@ -24,6 +24,7 @@ struct SettingsView: View {
                         Text(verbatim: languageName(language))
                     }
                 }
+                NavigationLink("voicetest.title") { VoiceTestView() }
             }
             Section("settings.about") {
                 NavigationLink("settings.licenses") { LicensesView() }

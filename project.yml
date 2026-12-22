@@ -21,6 +21,9 @@ settings:
     DEVELOPMENT_TEAM: 78HVG24VU3 # Personal Team (free account; 7-day device profiles)
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+  configs:
+    Release:
+      CLANG_ENABLE_CODE_COVERAGE: NO # the scheme gathers coverage, which would also slow down Release builds
 
 packages:
   ReaderCore:
@@ -53,6 +56,8 @@ targets:
         UILaunchScreen: {}
         UIRequiresFullScreen: false
         # audio: playback on the lock screen. processing: BGContinuedProcessingTask for audiobook generation.
+        # Only for the voice test, on the device. Translated in InfoPlist.xcstrings.
+        NSSpeechRecognitionUsageDescription: The voice test listens to its own recordings to find words that are hard to understand. This happens on your device only.
         UIBackgroundModes: [audio, processing]
         BGTaskSchedulerPermittedIdentifiers: ["pink.reader.app.generate.*"]
         UIApplicationSceneManifest:

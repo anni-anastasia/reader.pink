@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(AppEnvironment.self) private var env
     @State private var tab: Tab = .library
     @State private var showsPlayer = false
+    @State private var showsVoiceTest = VoiceTest.launchLanguage != nil
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -24,6 +25,11 @@ struct RootView: View {
                 .tag(Tab.settings)
         }
         .sheet(isPresented: $showsPlayer) { PlayerView() }
+        .sheet(isPresented: $showsVoiceTest) {
+            NavigationStack {
+                VoiceTestView(launch: VoiceTest.launchLanguage.map { ($0, VoiceTest.launchesAll) })
+            }
+        }
         .onOpenURL { url in Task { await env.importFiles([url]) } }
         .overlay {
             if env.isImporting {
@@ -34,7 +40,11 @@ struct RootView: View {
         .alert(item: $env.alert) { alert in
             Alert(title: Text(verbatim: alert.title), message: Text(verbatim: alert.message))
         }
-        .onChange(of: phase) { if phase == .active { env.generation.resumeAll() } }
+        .onChange(of: phase) {
+            if phase == .active { env.generation.resumeAll() }
+            // Suspended time would count as rendering time.
+            if phase == .background { env.voiceTest.cancel() }
+        }
         .task {
             #if DEBUG
                 await DebugLaunch.importIfRequested(env: env)

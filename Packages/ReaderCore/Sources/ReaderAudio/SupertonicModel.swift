@@ -121,7 +121,7 @@ actor SupertonicModel {
             if !Task.isCancelled { await self?.unload() }
         }
     }
-    private func unload() { models = [:] }
+    func unload() { models = [:] }
 
     // MARK: Arrays
 

@@ -259,6 +259,57 @@ private final class SilentRenderer: PartRendering {
         #expect(abs(duration - track.duration) < 0.5)
     }
 
+    @Test func voiceTestMeasuresAndSaves() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Understands the first sentence with one wrong word, and nothing else.
+        let test = VoiceTest(directory: directory, renderer: SilentRenderer()) { _ in
+            {
+                $0.lastPathComponent == "0-0.m4a"
+                    ? "Es war spät am Abend als sie über die Brücke in die neue Stadt kam" : nil
+            }
+        }
+        let voice = Voice(id: "supertonic.F1", name: "F1", language: "de", quality: .premium)
+        test.start(language: "de", voices: [voice])
+        #expect(test.isRunning)
+        try await wait("voice test") { !test.isRunning }
+        let report = try #require(test.report), result = try #require(report.voices.first)
+        #expect(report.state == .complete && report.isTranscribed && result.error == nil)
+        #expect(result.samples.count == VoiceTest.sentences("de").count)
+        #expect((result.speed ?? 0) > 1 && result.peakMemory > 10)
+        #expect(result.errorRate == 1.0 / 15)
+        #expect(result.samples[0].differences.map(\.heard) == ["neue"])
+        #expect(result.samples.allSatisfy { $0.issues == [.silent] && test.audioURL($0) != nil })
+        // The next start shows the saved result.
+        let saved = VoiceTest(directory: directory, renderer: SilentRenderer()) { _ in nil }.report
+        #expect(saved?.voices == report.voices)
+    }
+
+    @Test func voiceTestCanBeCancelled() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let test = VoiceTest(directory: directory, renderer: SilentRenderer()) { _ in nil }
+        test.start(language: "de", voices: VoiceTest.voices(for: "de", all: true, preferred: nil))
+        test.cancel()
+        try await wait("cancelled") { !test.isRunning }
+        #expect(test.report?.state == .cancelled && test.report?.voices.isEmpty == true)
+    }
+
+    @Test func transcriberKeepsTextAcrossPauses() async {
+        let restarted = Transcriber.Run()
+        restarted.receive("Guten Morgen", endsUtterance: true, isFinal: false, failed: false)
+        restarted.receive("Wie", endsUtterance: false, isFinal: false, failed: false)
+        restarted.receive("Wie geht es", endsUtterance: true, isFinal: true, failed: false)
+        #expect(await restarted.text() == "Guten Morgen Wie geht es")
+        let continued = Transcriber.Run()
+        continued.receive("Guten Morgen", endsUtterance: true, isFinal: false, failed: false)
+        continued.receive("Guten Morgen Herr Müller", endsUtterance: false, isFinal: true, failed: false)
+        #expect(await continued.text() == "Guten Morgen Herr Müller")
+        let failed = Transcriber.Run()
+        failed.receive(nil, endsUtterance: false, isFinal: false, failed: true)
+        #expect(await failed.text() == nil)
+    }
+
     /// One sentence only: without a Neural Engine, the simulator renders at about real time.
     @Test func bundledVoiceSpeaksGerman() async throws {
         let voice = try #require(AppVoices.best(for: "de", preferred: nil))
