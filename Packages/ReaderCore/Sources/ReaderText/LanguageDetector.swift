@@ -25,7 +25,8 @@ public enum LanguageDetector {
 
     /// A clean BCP-47 tag, or nil when the declaration says nothing usable.
     static func normalize(_ declared: String) -> String? {
-        let cleaned = declared.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned =
+            declared.trimmingCharacters(in: .whitespacesAndNewlines)
             .split(whereSeparator: { " ,;.@/()".contains($0) || $0.isNewline }).first ?? ""
         let subtags = cleaned.split(whereSeparator: { $0 == "-" || $0 == "_" }).map(String.init)
         guard let first = subtags.first, let primary = primaryCode(first.lowercased()) else { return nil }

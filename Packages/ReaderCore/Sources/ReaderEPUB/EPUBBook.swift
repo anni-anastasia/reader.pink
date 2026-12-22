@@ -29,8 +29,13 @@ public struct EPUBBook: Sendable {
         return ChapterParser.parse(data, spineIndex: spineIndex, title: item.title, language: language)
     }
 
-    /// Raw resource (image, stylesheet, font) by path inside the book.
-    public func resource(_ path: String) -> Data? { files.data(at: path) }
+    /// Resource (image, stylesheet, font) by path inside the book. Stylesheets are adapted to scale with the reader.
+    public func resource(_ path: String) -> Data? {
+        guard let data = files.data(at: path) else { return nil }
+        guard path.lowercased().hasSuffix(".css") else { return data }
+        // Lossy decoding only affects the rare non-ASCII comment or font name.
+        return Data(PublisherCSS.scalable(String(decoding: data, as: UTF8.self)).utf8)
+    }
 
     public func url(forSpine index: Int) -> URL? {
         guard package.spine.indices.contains(index) else { return nil }

@@ -134,10 +134,11 @@ public struct SpeechPlanner: Sendable {
                 guard let range = Self.trimmed(run.range, in: text) else { continue }
                 let speakable = SpeakableText(block: block, range: range, rules: rules)
                 guard Self.isPronounceable(speakable.text) else { continue }
-                segments.append(SpeechSegment(
-                    blockIndex: block.index, range: range, text: speakable.text, language: run.language,
-                    speakable: speakable
-                ))
+                segments.append(
+                    SpeechSegment(
+                        blockIndex: block.index, range: range, text: speakable.text, language: run.language,
+                        speakable: speakable
+                    ))
             }
             guard !segments.isEmpty else { continue }
             segments[segments.count - 1].pauseAfter = Self.sentencePause
@@ -160,7 +161,8 @@ public struct SpeechPlanner: Sendable {
         let sorted = cuts.sorted()
         var result: [LanguageRun] = []
         for (start, end) in zip(sorted, sorted.dropFirst()) {
-            let inner = block.languageRuns
+            let inner =
+                block.languageRuns
                 .filter { $0.range.start <= start && $0.range.end >= end }
                 .min { $0.range.length < $1.range.length }?.language ?? language
             let spoken = LanguageTag.samePrimary(inner, language) ? language : inner

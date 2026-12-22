@@ -46,7 +46,8 @@ import Testing
     }
 
     @Test func repeatedMatches() {
-        #expect(TextSearch(query: "aa").ranges(in: "aaaaa") == [TextSpan(start: 0, end: 2), TextSpan(start: 2, end: 4)])
+        #expect(
+            TextSearch(query: "aa").ranges(in: "aaaaa") == [TextSpan(start: 0, end: 2), TextSpan(start: 2, end: 4)])
         #expect(found("s", in: "ß") == ["ß"])
         #expect(found("ü", in: "Tür für Büro") == ["ü", "ü", "ü"])
     }

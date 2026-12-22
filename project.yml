@@ -1,0 +1,110 @@
+# XcodeGen spec. Run `xcodegen generate` after editing.
+# The generated ReaderPink.xcodeproj is gitignored — never edit it by hand.
+name: ReaderPink
+
+options:
+  bundleIdPrefix: pink.reader
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    DEVELOPMENT_TEAM: 78HVG24VU3 # Personal Team (free account; 7-day device profiles)
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  ReaderCore:
+    path: Packages/ReaderCore
+
+targets:
+  ReaderPink:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: ReaderCore
+        products: [ReaderModels, ReaderText, ReaderEPUB, ReaderStore, ReaderAudio]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: reader.pink
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        LSRequiresIPhoneOS: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: false
+        # audio: playback on the lock screen. processing: BGContinuedProcessingTask for audiobook generation.
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: ["pink.reader.app.generate.*"]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: EPUB
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.idpf.epub-container]
+          - CFBundleTypeName: Audio
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.mp3, public.mpeg-4-audio, com.apple.m4a-audio, com.apple.protected-mpeg-4-audio-b]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pink.reader.app
+        PRODUCT_NAME: ReaderPink
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: reader
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+
+  # App-hosted tests: anything needing WebKit layout or the app bundle.
+  # Pure logic tests belong in the package test targets instead.
+  ReaderPinkTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/Tests
+    dependencies:
+      - target: ReaderPink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pink.reader.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/ReaderPink.app/ReaderPink
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  ReaderPink:
+    build:
+      targets:
+        ReaderPink: all
+    test:
+      gatherCoverageData: true
+      targets:
+        - ReaderPinkTests
+        - package: ReaderCore/ReaderModelsTests
+        - package: ReaderCore/ReaderTextTests
+        - package: ReaderCore/ReaderEPUBTests
+        - package: ReaderCore/ReaderStoreTests

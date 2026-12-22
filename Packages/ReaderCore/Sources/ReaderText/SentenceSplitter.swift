@@ -148,7 +148,8 @@ private struct BoundaryScanner {
         let end = wordEnd(at: word)
         let maxLength = Unit.isLowercase(units[beforeDot > 0 ? beforeDot - 1 : 0]) ? 3 : 1
         if isSingleLetter(beforeDot - 1), (1...maxLength).contains(end - word), !starter, end < units.count,
-            units[end] == Unit.period {
+            units[end] == Unit.period
+        {
             return true
         }
         if isInitial(endingAt: beforeDot) { return !starter }
@@ -163,7 +164,8 @@ private struct BoundaryScanner {
         let lastWord = key
         // "F. Scott Fitzgerald" is an initial, "S. 12 f." is not.
         let isCapitalLetter = end - start == 1 && Unit.isUppercase(units[start])
-        var best = isCapitalLetter && !Unit.isDigit(units[wordStart(from: end + 1)...].first ?? 0)
+        var best =
+            isCapitalLetter && !Unit.isDigit(units[wordStart(from: end + 1)...].first ?? 0)
             ? nil : Abbreviations.kind(of: key)
         for _ in 0..<3 {
             var dot = start
@@ -238,7 +240,8 @@ private struct BoundaryScanner {
         var i = start
         while i < units.count,
             Unit.isQuote(units[i]) || Unit.isOpenBracket(units[i]) || Unit.isDash(units[i])
-                || Unit.isInvisible(units[i]) || Unit.isSpace(units[i]) && !Unit.isNewline(units[i]) {
+                || Unit.isInvisible(units[i]) || Unit.isSpace(units[i]) && !Unit.isNewline(units[i])
+        {
             i += 1
         }
         return i

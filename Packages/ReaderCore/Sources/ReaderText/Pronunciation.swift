@@ -52,7 +52,8 @@ public struct SpeakableText: Sendable {
         }
         var position = 0
         for match in Self.matches(of: rules, in: units) {
-            append(units[position..<match.range.lowerBound], from: position..<match.range.lowerBound,
+            append(
+                units[position..<match.range.lowerBound], from: position..<match.range.lowerBound,
                 isReplacement: false)
             let replacement = match.replacement.utf16.map { Unit.isNewline($0) ? 0x20 : $0 }
             append(replacement, from: match.range, isReplacement: true)
@@ -85,7 +86,8 @@ public struct SpeakableText: Sendable {
     private static func matches(
         of rules: [PronunciationRule], in units: [UInt16]
     ) -> [(range: Range<Int>, replacement: String)] {
-        let candidates = rules
+        let candidates =
+            rules
             .map { (word: $0.word.trimmingCharacters(in: .whitespacesAndNewlines), replacement: $0.replacement) }
             .filter { !$0.word.isEmpty }
             .enumerated()

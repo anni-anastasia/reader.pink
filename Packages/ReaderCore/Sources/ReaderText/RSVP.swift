@@ -76,8 +76,10 @@ public struct RSVPEngine: Sendable {
                 let (shown, focus) = display(chunk)
                 var beats = chunk.reduce(0) { $0 + $1.beats }
                 if settings.punctuationPauses {
-                    beats = beats * Self.pauseCompensation + pause(
-                        after: last, endsSentence: endsSentence, endsParagraph: endsParagraph, kind: block.kind)
+                    beats =
+                        beats * Self.pauseCompensation
+                        + pause(
+                            after: last, endsSentence: endsSentence, endsParagraph: endsParagraph, kind: block.kind)
                 }
                 frames.append(
                     RSVPFrame(
@@ -111,7 +113,8 @@ public struct RSVPEngine: Sendable {
                 if start < i { raw.append(start..<i) }
                 start = i + 1
             } else if i > start, i + 1 < sentence.end, Unit.isDash(units[i]) || units[i] == Unit.ellipsis,
-                Unit.isLetter(units[i - 1]), Unit.isLetter(units[i + 1]) {
+                Unit.isLetter(units[i - 1]), Unit.isLetter(units[i + 1])
+            {
                 raw.append(start..<(i + 1))
                 start = i + 1
             }

@@ -1,0 +1,256 @@
+import AVFoundation
+import ReaderAudio
+import ReaderEPUB
+import ReaderModels
+import ReaderStore
+import ReaderText
+import Testing
+import UIKit
+
+@testable import ReaderPink
+
+private final class BundleMarker {}
+
+/// Polls until a condition holds; WebKit and generation finish asynchronously.
+@MainActor private func wait(
+    _ what: String, seconds: Double = 15, _ condition: @MainActor () async -> Bool
+) async throws {
+    let end = Date().addingTimeInterval(seconds)
+    while Date() < end {
+        if await condition() { return }
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    throw TimeoutError(what: what)
+}
+private struct TimeoutError: Error { let what: String }
+
+/// An app environment on a temporary directory with the sample book imported.
+@MainActor private struct World {
+    let env: AppEnvironment
+    let book: Book
+    let defaults: UserDefaults
+    let base: URL
+
+    init(renderer: any PartRendering = SilentRenderer()) async throws {
+        base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defaults = UserDefaults(suiteName: UUID().uuidString)!
+        env = AppEnvironment(
+            database: try .inMemory(), files: AppFiles(base: base), settings: ReaderSettings(defaults: defaults),
+            renderer: renderer, defaults: defaults)
+        let sample = try #require(Bundle(for: BundleMarker.self).url(forResource: "sample", withExtension: "epub"))
+        await env.importFiles([sample])
+        #expect(env.alert == nil)
+        book = try #require(try await env.library.books().first)
+    }
+
+    func reader(_ style: ReaderStyle) async throws -> (ReaderModel, UIWindow) {
+        let model = ReaderModel(book: book, epub: try env.openBook(book), library: env.library)
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController()
+        window.isHidden = false
+        window.addSubview(model.web.webView)
+        model.web.webView.frame = CGRect(x: 0, y: 60, width: 390, height: 700)
+        model.web.resize(CGSize(width: 390, height: 700))
+        model.web.apply(style: style, palette: ReaderTheme.sepia.palette(.light), accent: 0xFF388F)
+        await model.start()
+        model.go(to: Locator(spineIndex: 1))
+        try await wait("chapter 1") { model.web.isReady && model.web.spineIndex == 1 }
+        return (model, window)
+    }
+}
+
+/// Writes one second of silence with one mark per segment.
+private final class SilentRenderer: PartRendering {
+    func render(_ part: SpeechPart, voiceId: String?, rate: Double, to url: URL) async throws -> RenderedPart {
+        try await Task.sleep(for: .milliseconds(15))
+        let format = AVAudioFormat(standardFormatWithSampleRate: 22050, channels: 1)!
+        let file = try AVAudioFile(
+            forWriting: url,
+            settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 22050, AVNumberOfChannelsKey: 1])
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 22050)!
+        buffer.frameLength = 22050
+        try file.write(from: buffer)
+        let step = 1 / Double(max(1, part.segments.count))
+        return RenderedPart(
+            duration: 1,
+            marks: part.segments.enumerated().map {
+                SpokenMark(time: Double($0.offset) * step, blockIndex: $0.element.blockIndex, range: $0.element.range)
+            })
+    }
+}
+
+@MainActor @Suite(.serialized) struct ReaderWebTests {
+    @Test func domTextMatchesParsedText() async throws {
+        let (model, _) = try await World().reader(ReaderStyle())
+        let blocks = try #require(await model.chapter(1)).text.blocks
+        #expect(blocks.count > 15)
+        for block in blocks {
+            #expect(await model.web.call("return Reader.blockText(n)", ["n": block.index]) as? String == block.text)
+        }
+    }
+
+    /// The sample sets paragraphs to 12px, like many real books.
+    @Test func textSizeSettingBeatsPublisherSizes() async throws {
+        let (model, _) = try await World().reader(ReaderStyle(fontSize: 200))
+        let size = await model.web.call("return getComputedStyle(document.querySelector('p')).fontSize") as? String
+        #expect(size == "34px")
+    }
+
+    @Test func pagesCoverTheChapterInOrder() async throws {
+        let (model, _) = try await World().reader(ReaderStyle())
+        #expect(model.web.pages > 3)
+        #expect(model.locator == Locator(spineIndex: 1))
+        var seen = [model.locator]
+        while await model.web.advance(1, animated: false) {
+            seen.append(model.locator)
+            try #require(seen.count <= model.web.pages)
+        }
+        #expect(seen.count == model.web.pages)
+        #expect(seen == seen.sorted() && Set(seen).count == seen.count)
+        // Each recorded position must lead back to the page it was recorded on.
+        for (page, locator) in seen.enumerated() {
+            model.go(to: locator)
+            try await wait("page \(page)") { model.locator == locator && model.web.pageIndex == page }
+        }
+    }
+
+    @Test func positionSurvivesModeFontAndSizeChanges() async throws {
+        let (model, _) = try await World().reader(ReaderStyle())
+        let target = Locator(spineIndex: 1, blockIndex: 9, offset: 120)
+        model.go(to: target)
+        try await wait("target") { model.locator == target }
+        let palette = ReaderTheme.black.palette(.dark)
+        for style in [
+            ReaderStyle(mode: .scroll), ReaderStyle(mode: .paged, fontSize: 180), ReaderStyle(mode: .paged),
+        ] {
+            model.web.apply(style: style, palette: palette, accent: 0xFF388F)
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(model.locator == target)
+        }
+        model.web.apply(style: ReaderStyle(mode: .focus), palette: palette, accent: 0xFF388F)
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(model.locator.blockIndex == 9)
+        #expect(await model.web.advance(1, animated: false))
+        #expect(model.locator.blockIndex == 10)
+    }
+
+    @Test func scrollPositionIsMeasured() async throws {
+        let (model, _) = try await World().reader(ReaderStyle(mode: .scroll))
+        for _ in 0..<3 { #expect(await model.web.advance(1, animated: false)) }
+        let here = model.locator
+        #expect(here.blockIndex > 2)
+        model.go(to: here)
+        try await Task.sleep(for: .milliseconds(400))
+        await model.web.call("0")
+        let found =
+            await model.web.call(
+                "return Reader.locate(y)", ["y": model.web.webView.scrollView.contentOffset.y]) as? [String: Any]
+        #expect(abs((found?["block"] as? Int ?? -9) - here.blockIndex) <= 1)
+    }
+
+    @Test func linksHighlightsAndSelection() async throws {
+        let (model, _) = try await World().reader(ReaderStyle())
+        let highlight = Highlight(
+            bookId: model.book.id, spineIndex: 1, startBlock: 1, startOffset: 3, endBlock: 2, endOffset: 10, text: "x")
+        await model.save(highlight)
+        #expect(await model.web.call("return CSS.highlights.get('reader-yellow').size") as? Int == 1)
+        await model.web.call(
+            """
+            const p = document.querySelector('[data-b="1"] strong').firstChild; const r = document.createRange();
+            r.setStart(p, 1); r.setEnd(p, 4); getSelection().removeAllRanges(); getSelection().addRange(r);
+            """)
+        let selected = try #require(await model.web.selection())
+        let text = try #require(await model.chapter(1)).text.blocks[1].text as NSString
+        #expect(selected.text == "ote")
+        #expect(
+            text.substring(
+                with: NSRange(location: selected.startOffset, length: selected.endOffset - selected.startOffset))
+                == "ote")
+    }
+
+    @Test func searchAndTableOfContentsJump() async throws {
+        let (model, _) = try await World().reader(ReaderStyle())
+        let entry = try #require(model.epub.package.toc.last)
+        await model.go(to: entry)
+        try await wait("toc") { model.web.isReady && model.web.spineIndex == 3 }
+        let block = try #require(await model.chapter(3)).text.blocks[model.locator.blockIndex]
+        #expect(block.text == "Später am Tag")
+        var hits: [SearchHit] = []
+        await model.search("strassenbahn") { hits += $0 }
+        #expect(hits.count > 5)
+    }
+
+    @Test func bookScriptsAndNetworkAreBlocked() async throws {
+        let (model, _) = try await World().reader(ReaderStyle())
+        #expect(!model.web.webView.configuration.defaultWebpagePreferences.allowsContentJavaScript)
+        let loaded =
+            await model.web.call(
+                """
+                return await new Promise(r => { const i = new Image(); i.onload = () => r('loaded');
+                i.onerror = () => r('blocked'); i.src = 'https://example.invalid/a.png'; })
+                """) as? String
+        #expect(loaded == "blocked")
+    }
+}
+
+@MainActor @Suite(.serialized) struct AudioFlowTests {
+    private let voice = Voice(id: "test", name: "Test", language: "de-DE", quality: .basic)
+
+    @Test func generatesPausesResumesAndPlays() async throws {
+        let world = try await World()
+        let env = world.env
+        try await env.generation.create(book: world.book, voice: voice, rate: 1)
+        let item = try #require(try await env.audio.audiobooks().first)
+        try await wait("first chapter") {
+            (try? await env.audio.tracks(audiobookId: item.id).contains(where: \.isReady)) == true
+        }
+        env.generation.pause(item.id)
+        let partial = try await env.audio.tracks(audiobookId: item.id)
+        #expect(partial.count == 3)
+        env.generation.resume(item.id)
+        try await wait("all chapters") {
+            (try? await env.audio.tracks(audiobookId: item.id).allSatisfy(\.isReady)) == true
+        }
+        #expect(env.generation.errors.isEmpty)
+
+        let target = Locator(spineIndex: 2, blockIndex: 6)
+        #expect(await env.player.open(item, at: target))
+        #expect(env.player.index == 1)
+        #expect(env.player.spoken?.mark.blockIndex == 6)
+        env.player.play()
+        try await wait("next chapter starts by itself", seconds: 25) {
+            env.player.index == 2 && env.player.isPlaying
+        }
+        env.player.close()
+    }
+
+    @Test func realGermanVoiceRenders() async throws {
+        guard let best = VoiceCatalog.best(for: "de", preferred: nil) else { return }
+        let world = try await World(renderer: SystemSpeechRenderer())
+        try await world.env.generation.create(book: world.book, voice: best, rate: 1)
+        let item = try #require(try await world.env.audio.audiobooks().first)
+        try await wait("a rendered part", seconds: 60) {
+            guard let track = try? await world.env.audio.tracks(audiobookId: item.id).first,
+                let parts = try? await world.env.audio.parts(trackId: track.id)
+            else { return false }
+            return parts.first.map { $0.duration > 20 && $0.marks.count > 20 } == true
+        }
+        world.env.generation.pause(item.id)
+    }
+}
+
+@Suite struct ResourceTests {
+    @Test func everyStringIsTranslated() throws {
+        func table(_ language: String) throws -> [String: String] {
+            let url = try #require(
+                Bundle.main.url(
+                    forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: language))
+            return try #require(NSDictionary(contentsOf: url) as? [String: String])
+        }
+        let (en, de) = (try table("en"), try table("de"))
+        #expect(en.count > 150)
+        #expect(Set(en.keys) == Set(de.keys))
+    }
+    @Test func licensesShip() { #expect(Acknowledgements.load().map(\.id) == ["GRDB", "ZIPFoundation"]) }
+}

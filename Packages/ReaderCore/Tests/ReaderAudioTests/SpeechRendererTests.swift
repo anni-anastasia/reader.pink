@@ -2,6 +2,7 @@ import AVFAudio
 import Foundation
 import ReaderModels
 import Testing
+
 @testable import ReaderAudio
 
 /// Synthesises with the voices of this Mac, straight into files. Nothing is played.
@@ -21,10 +22,11 @@ import Testing
         #expect(zip(rendered.marks, rendered.marks.dropFirst()).allSatisfy { $0.time <= $1.time })
         #expect(rendered.marks.allSatisfy { $0.time >= 0 && $0.time < rendered.duration })
         for segment in part.segments {
-            #expect(rendered.marks.contains {
-                $0.blockIndex == segment.blockIndex && $0.range.start >= segment.range.start
-                    && $0.range.end <= segment.range.end
-            })
+            #expect(
+                rendered.marks.contains {
+                    $0.blockIndex == segment.blockIndex && $0.range.start >= segment.range.start
+                        && $0.range.end <= segment.range.end
+                })
         }
         return audio
     }
@@ -42,9 +44,10 @@ import Testing
         #expect(try directory.contents() == ["part.m4a"])
 
         let words = rendered.marks.filter { $0.blockIndex == 1 }.map { substring(text, $0.range) }
-        #expect(words == [
-            "Der", "Müller", "sagte", "Guten", "Morgen", "und", "ging", "Dann", "läuteten", "die", "Glocken",
-        ])
+        #expect(
+            words == [
+                "Der", "Müller", "sagte", "Guten", "Morgen", "und", "ging", "Dann", "läuteten", "die", "Glocken",
+            ])
         // The pause after the heading is silent, and the text starts right after it.
         let start = try #require(rendered.marks.first { $0.blockIndex == 1 }).time
         #expect(audio.level(from: start - 0.7, to: start - 0.1) < 0.002)
@@ -86,8 +89,13 @@ import Testing
 
     @Test func rateIsASpeedFactor() async throws {
         let directory = try TemporaryDirectory()
-        let part = try part([TextBlock(index: 0, text: "Als der alte Mann am frühen Morgen über die Brücke ging, "
-            + "läuteten die Glocken der Kirche.")], language: "de")
+        let part = try part(
+            [
+                TextBlock(
+                    index: 0,
+                    text: "Als der alte Mann am frühen Morgen über die Brücke ging, "
+                        + "läuteten die Glocken der Kirche.")
+            ], language: "de")
         let normal = try await renderer.render(part, voiceId: anna, rate: 1, to: directory.file("1.m4a"))
         let fast = try await renderer.render(part, voiceId: anna, rate: 1.5, to: directory.file("2.m4a"))
         let factor = (normal.duration - 0.5) / (fast.duration - 0.5)
@@ -106,8 +114,9 @@ import Testing
         let rendered = try await renderer.render(part, voiceId: anna, rate: 1, to: directory.file("long.m4a"))
         let elapsed = (ContinuousClock.now - start) / .seconds(1)
         let bytes = try Data(contentsOf: directory.file("long.m4a")).count
-        print("SPEED \(rendered.duration) s audio in \(elapsed) s = \(rendered.duration / elapsed)x, \(bytes) bytes, "
-            + "\(rendered.marks.count) marks, \(part.segments.count) segments")
+        print(
+            "SPEED \(rendered.duration) s audio in \(elapsed) s = \(rendered.duration / elapsed)x, \(bytes) bytes, "
+                + "\(rendered.marks.count) marks, \(part.segments.count) segments")
         _ = try check(rendered, part, directory.file("long.m4a"))
         #expect(rendered.duration > 60)
     }
@@ -117,9 +126,13 @@ import Testing
         let old = Data("old".utf8)
         try old.write(to: directory.file("part.m4a"))
         let text = Array(repeating: "Das ist ein ziemlich langer Satz ohne Ende.", count: 200).joined(separator: " ")
-        let part = SpeechPart(index: 0, segments: [SpeechSegment(
-            blockIndex: 0, range: TextSpan(start: 0, end: text.utf16.count), text: text, language: "de"
-        )])
+        let part = SpeechPart(
+            index: 0,
+            segments: [
+                SpeechSegment(
+                    blockIndex: 0, range: TextSpan(start: 0, end: text.utf16.count), text: text, language: "de"
+                )
+            ])
         let task = Task { [renderer] in
             try await renderer.render(part, voiceId: anna, rate: 1, to: directory.file("part.m4a"))
         }
@@ -187,9 +200,9 @@ private final class FakeDriver: SpeechDriver {
 
     func start(_ text: String, voiceId: String, rate: Float, run: UtteranceRun) {
         guard let format,
-              let audioFormat = AVAudioFormat(commonFormat: format, sampleRate: 22_050, channels: 1, interleaved: true),
-              let buffer = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: 22_050),
-              let empty = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: 1)
+            let audioFormat = AVAudioFormat(commonFormat: format, sampleRate: 22_050, channels: 1, interleaved: true),
+            let buffer = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: 22_050),
+            let empty = AVAudioPCMBuffer(pcmFormat: audioFormat, frameCapacity: 1)
         else { return }
         buffer.frameLength = 22_050
         for index in 0..<22_050 {

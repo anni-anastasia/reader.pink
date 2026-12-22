@@ -83,11 +83,13 @@ public struct TextSearch: Sendable {
             guard wantedBase == Folding.base(of: unit) else { return nil }
             // "ue" in the query for "ü" in the text, and the other way round.
             if unit != wantedBase, wanted == wantedBase, p + 1 < pattern.count, pattern[p + 1] == Folding.e,
-                let end = match(pattern, p + 2, text, t + 1) {
+                let end = match(pattern, p + 2, text, t + 1)
+            {
                 return end
             }
             if wanted != wantedBase, unit == wantedBase, t + 1 < text.count, text[t + 1] == Folding.e,
-                let end = match(pattern, p + 1, text, t + 2) {
+                let end = match(pattern, p + 1, text, t + 2)
+            {
                 return end
             }
             p += 1

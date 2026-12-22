@@ -1,0 +1,152 @@
+tab.library	Library	Bibliothek
+tab.audio	Audiobooks	Hörbücher
+tab.settings	Settings	Einstellungen
+startup.failed.title	The library could not be opened	Die Bibliothek konnte nicht geöffnet werden
+startup.failed.message	Restart the app. If this keeps happening, check that your iPhone has free storage.	Starte die App neu. Wenn das Problem bleibt, prüfe den freien Speicher deines iPhones.
+error.title	Something went wrong	Etwas ist schiefgelaufen
+common.add	Add	Hinzufügen
+common.cancel	Cancel	Abbrechen
+common.close	Close	Schließen
+common.delete	Delete	Löschen
+common.done	Done	Fertig
+common.rename	Rename	Umbenennen
+common.save	Save	Sichern
+import.running	Importing…	Wird importiert …
+import.failed	Some items could not be imported	Einiges konnte nicht importiert werden
+import.error.drm	This file is copy-protected (DRM) and can only be opened in the store's own app.	Diese Datei ist kopiergeschützt (DRM) und lässt sich nur in der App des Anbieters öffnen.
+import.error.unsupported	This is not a readable EPUB or audio file.	Das ist keine lesbare EPUB- oder Audiodatei.
+import.error.damaged	The file is damaged or contains no text.	Die Datei ist beschädigt oder enthält keinen Text.
+import.error.tooLarge	The file is too large.	Die Datei ist zu groß.
+import.error.empty	No books or audio files were found.	Keine Bücher oder Audiodateien gefunden.
+library.import	Import	Importieren
+library.details	Book Settings	Bucheinstellungen
+library.collections	Collections	Sammlungen
+library.allBooks	All Books	Alle Bücher
+library.progress	Reading progress	Lesefortschritt
+library.empty.title	No Books Yet	Noch keine Bücher
+library.empty.message	Import EPUB files from Files or share them to reader.pink.	Importiere EPUBs aus „Dateien“ oder teile sie mit reader.pink.
+library.delete.title	Delete this book?	Dieses Buch löschen?
+library.delete.message	Your position, bookmarks and highlights are deleted too. Audiobooks are kept.	Leseposition, Lesezeichen und Markierungen werden ebenfalls gelöscht. Hörbücher bleiben erhalten.
+collection.new	Collection name	Name der Sammlung
+collection.manage	Manage Collections	Sammlungen verwalten
+collection.empty.title	Empty Collection	Leere Sammlung
+collection.empty.message	Touch and hold a book and open Book Settings to add it.	Halte ein Buch gedrückt und öffne die Bucheinstellungen, um es hinzuzufügen.
+book.title	Title	Titel
+book.author	Author	Autor/in
+book.language	Language	Sprache
+book.language.auto	Automatic (%@)	Automatisch (%@)
+pronunciation.title	Pronunciation	Aussprache
+pronunciation.word	Word in the book	Wort im Buch
+pronunciation.replacement	Spoken as	Gesprochen als
+pronunciation.footer	Applies to chapters generated from now on. Swipe a finished chapter in the audiobook to generate it again.	Gilt für Kapitel, die ab jetzt erzeugt werden. Wische im Hörbuch über ein fertiges Kapitel, um es neu zu erzeugen.
+reader.failed	This book could not be opened	Dieses Buch konnte nicht geöffnet werden
+reader.highlight	Highlight	Markieren
+reader.addNote	Add Note	Notiz hinzufügen
+reader.nextChapter	Next Chapter	Nächstes Kapitel
+reader.search	Search	Suchen
+reader.bookmark	Bookmark	Lesezeichen
+reader.contents	Contents	Inhalt
+reader.mode	Reading Mode	Lesemodus
+reader.style	Text & Layout	Text & Layout
+reader.progress	Position in book	Position im Buch
+reader.goBack	Back to previous position	Zurück zur vorherigen Stelle
+reader.openLink	Open this link in the browser?	Diesen Link im Browser öffnen?
+reader.openLink.confirm	Open	Öffnen
+mode.paged	Paged	Seiten
+mode.scroll	Scroll	Scrollen
+mode.focus	Focus	Fokus
+contents.toc	Contents	Inhalt
+contents.bookmarks	Bookmarks	Lesezeichen
+contents.highlights	Highlights	Markierungen
+contents.toc.empty	No Table of Contents	Kein Inhaltsverzeichnis
+contents.toc.empty.message	This book does not include one.	Dieses Buch enthält keines.
+contents.bookmarks.empty	No Bookmarks	Keine Lesezeichen
+contents.bookmarks.empty.message	Tap the bookmark symbol while reading.	Tippe beim Lesen auf das Lesezeichen-Symbol.
+contents.highlights.empty	No Highlights	Keine Markierungen
+contents.highlights.empty.message	Select text while reading and choose Highlight.	Wähle beim Lesen Text aus und tippe auf „Markieren“.
+highlight.note	Note	Notiz
+color.yellow	Yellow	Gelb
+color.green	Green	Grün
+color.blue	Blue	Blau
+color.pink	Pink	Pink
+theme.system	Automatic	Automatisch
+theme.light	Light	Hell
+theme.sepia	Sepia	Sepia
+theme.gray	Dark gray	Dunkelgrau
+theme.black	Black	Schwarz
+font.publisher	Book's own font	Schrift des Buchs
+style.font	Font	Schrift
+style.fontSize	Size	Größe
+style.lineHeight	Line spacing	Zeilenabstand
+style.margin	Margins	Seitenränder
+style.justify	Justify text	Blocksatz
+style.hyphenate	Hyphenate	Silbentrennung
+rsvp.title	Speed Reading	Schnelllesen
+rsvp.settings	Speed Reading Settings	Schnelllese-Einstellungen
+rsvp.wpm	wpm	WpM
+rsvp.speed	Speed	Tempo
+rsvp.chunk	Words at a time	Wörter auf einmal
+rsvp.pauses	Pause at punctuation	Pausen an Satzzeichen
+rsvp.ramp	Start slowly	Langsam starten
+rsvp.maxWord	Split words longer than	Wörter teilen ab Länge
+rsvp.rewind	Previous sentence	Voriger Satz
+rsvp.skip	Next sentence	Nächster Satz
+rsvp.faster	Faster	Schneller
+rsvp.slower	Slower	Langsamer
+rsvp.finished	The End	Ende
+audio.title	Audiobook	Hörbuch
+audio.listen	Listen	Anhören
+audio.import	Import Audiobook	Hörbuch importieren
+audio.generate	Generate Audiobook	Hörbuch erzeugen
+audio.generating	Generating audiobook	Hörbuch wird erzeugt
+audio.section	Section %lld	Abschnitt %lld
+audio.empty.title	No Audiobooks Yet	Noch keine Hörbücher
+audio.empty.message	Import M4B, M4A or MP3 files, or generate an audiobook from any book in your library.	Importiere M4B-, M4A- oder MP3-Dateien oder erzeuge ein Hörbuch aus einem Buch deiner Bibliothek.
+audio.delete.title	Delete this audiobook?	Dieses Hörbuch löschen?
+audio.notReady	Not generated yet	Noch nicht erzeugt
+audio.pauseGeneration	Pause Generation	Erzeugung pausieren
+audio.resumeGeneration	Continue Generation	Erzeugung fortsetzen
+audio.regenerate	Generate Again	Neu erzeugen
+audio.export	Export as M4A	Als M4A exportieren
+audio.exporting	Exporting…	Wird exportiert …
+audio.linkedBook	Linked book	Verknüpftes Buch
+audio.linkedBook.none	None	Keins
+audio.error.noVoice	No voice for %@ is installed on this iPhone.	Auf diesem iPhone ist keine Stimme für %@ installiert.
+audio.error.bookMissing	The book for this audiobook was deleted.	Das Buch zu diesem Hörbuch wurde gelöscht.
+audio.error.synthesis	The voice stopped responding. Try again or choose another voice.	Die Stimme reagiert nicht mehr. Versuche es erneut oder wähle eine andere Stimme.
+audio.error.write	The audio could not be saved. Check your free storage.	Die Audiodatei konnte nicht gesichert werden. Prüfe den freien Speicher.
+generate.start	Start	Starten
+generate.rate	Speaking speed	Sprechtempo
+generate.footer	Everything happens on your iPhone. You can listen to finished chapters while the rest is generated.	Alles geschieht auf deinem iPhone. Fertige Kapitel kannst du schon hören, während der Rest erzeugt wird.
+voice.title	Voice	Stimme
+voice.defaults	Default Voices	Standardstimmen
+voice.preview	Preview voice	Stimme anhören
+voice.none	No voice is installed for this language.	Für diese Sprache ist keine Stimme installiert.
+voice.quality.0	Basic	Einfach
+voice.quality.1	Enhanced	Erweitert
+voice.quality.2	Premium	Premium
+voice.better.title	Better voices are available	Bessere Stimmen verfügbar
+voice.better.message	Enhanced and Premium voices sound much more natural. Download them in the iOS Settings app under Accessibility, in the spoken content voices.	Erweiterte und Premium-Stimmen klingen deutlich natürlicher. Lade sie in der iOS-App „Einstellungen“ unter „Bedienungshilfen“ bei den Stimmen für gesprochene Inhalte.
+player.play	Play	Abspielen
+player.pause	Pause	Pause
+player.previous	Previous chapter	Voriges Kapitel
+player.next	Next chapter	Nächstes Kapitel
+player.back15	Back 15 seconds	15 Sekunden zurück
+player.forward30	Forward 30 seconds	30 Sekunden vor
+player.position	Position	Position
+player.speed	Speed	Tempo
+player.chapters	Chapters	Kapitel
+player.waiting	This chapter is still being generated	Dieses Kapitel wird noch erzeugt
+player.failed	This chapter could not be played	Dieses Kapitel konnte nicht abgespielt werden
+sleep.title	Sleep Timer	Schlummern
+sleep.off	Off	Aus
+sleep.minutes	%lld minutes	%lld Minuten
+sleep.endOfChapter	End of chapter	Ende des Kapitels
+settings.appearance	Appearance	Darstellung
+settings.accentColor	Accent color	Akzentfarbe
+settings.accentColor.reset	Reset to pink	Auf Pink zurücksetzen
+settings.reading	Reading	Lesen
+settings.about	About	Info
+settings.licenses	Licenses	Lizenzen
+settings.version	Version	Version
+settings.privacy.note	Books, audio and notes stay on this device. reader.pink never connects to the internet.	Bücher, Audio und Notizen bleiben auf diesem Gerät. reader.pink stellt keine Internetverbindung her.

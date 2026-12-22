@@ -50,8 +50,9 @@ import Testing
 
     @Test func onlyWholeWordsAndCaseSensitive() {
         let rules = [rule("Rom", "Rohm")]
-        #expect(speak("Rom Roman rom Ärom Romü Rom-Reise (Rom)", rules).text
-            == "Rohm Roman rom Ärom Romü Rohm-Reise (Rohm)")
+        #expect(
+            speak("Rom Roman rom Ärom Romü Rom-Reise (Rom)", rules).text
+                == "Rohm Roman rom Ärom Romü Rohm-Reise (Rohm)")
         #expect(speak("Über über", [rule("Über", "Uber")]).text == "Uber über")
         #expect(speak("U\u{308}ber", [rule("Über", "X")]).text == "X")
     }

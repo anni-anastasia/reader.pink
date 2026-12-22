@@ -132,7 +132,8 @@ public final class SystemSpeechRenderer: PartRendering {
         for language in languages {
             byLanguage[language] = VoiceCatalog.best(for: language, preferred: preferred, in: installed)
         }
-        let main = byLanguage[mainLanguage] ?? installed.first { $0.id == preferred }
+        let main =
+            byLanguage[mainLanguage] ?? installed.first { $0.id == preferred }
             ?? languages.lazy.compactMap { byLanguage[$0] }.first
         guard let main else { throw SpeechError.noVoice(language: mainLanguage) }
         return PartVoices(byLanguage: byLanguage, main: main)
@@ -212,8 +213,8 @@ private final class PartWriter {
     private func convert(_ samples: [Float], from sampleRate: Double) throws -> AVAudioPCMBuffer {
         let capacity = AVAudioFrameCount(Double(samples.count) * format.sampleRate / sampleRate) + 1024
         guard let source = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
-              let converter = AVAudioConverter(from: source, to: format),
-              let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity)
+            let converter = AVAudioConverter(from: source, to: format),
+            let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity)
         else { throw SpeechError.synthesisFailed("Cannot convert from \(sampleRate) Hz") }
         let input = try Self.buffer(samples, format: source)
         // The converter calls the block synchronously, on this thread.
@@ -230,7 +231,7 @@ private final class PartWriter {
 
     private static func buffer(_ samples: [Float], format: AVAudioFormat) throws -> AVAudioPCMBuffer {
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
-              let channel = buffer.floatChannelData?[0]
+            let channel = buffer.floatChannelData?[0]
         else { throw SpeechError.synthesisFailed("Cannot allocate an audio buffer") }
         samples.withUnsafeBufferPointer { source in
             guard let base = source.baseAddress else { return }

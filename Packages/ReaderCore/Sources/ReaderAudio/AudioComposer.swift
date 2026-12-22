@@ -44,9 +44,11 @@ public enum AudioComposer {
     ) async throws -> sending (composition: AVMutableComposition, isUniform: Bool) {
         guard !parts.isEmpty else { throw AudiobookImportError.empty }
         let composition = AVMutableComposition()
-        guard let target = composition.addMutableTrack(
-            withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
-        ) else { throw SpeechError.writeFailed("Cannot create an audio track") }
+        guard
+            let target = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
+            )
+        else { throw SpeechError.writeFailed("Cannot create an audio track") }
         var cursor = CMTime.zero
         var formats: Set<[Double]> = []
         for url in parts {

@@ -1,6 +1,7 @@
 import AVFAudio
 import Foundation
 import ReaderModels
+
 @testable import ReaderAudio
 
 // By name, because macOS replaces "super-compact" voices by "compact" ones, with new identifiers, at any time.
@@ -38,7 +39,8 @@ struct TestAudio {
         channels = Int(file.processingFormat.channelCount)
         samples = []
         while file.framePosition < file.length,
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 65_536) {
+            let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 65_536)
+        {
             try file.read(into: buffer)
             guard buffer.frameLength > 0, let data = buffer.floatChannelData else { break }
             samples += UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength))

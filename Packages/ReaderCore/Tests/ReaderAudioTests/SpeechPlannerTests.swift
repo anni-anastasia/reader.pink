@@ -1,5 +1,6 @@
 import ReaderModels
 import Testing
+
 @testable import ReaderAudio
 
 @Suite struct SpeechPlannerTests {
@@ -37,15 +38,19 @@ import Testing
 
     @Test func handlesNestedRunsAndSameLanguage() {
         let text = "aaaa bbbb cccc dddd"
-        let block = TextBlock(index: 0, text: text, languageRuns: [
-            LanguageRun(range: TextSpan(start: 5, end: 100), language: "en"),
-            LanguageRun(range: TextSpan(start: 10, end: 14), language: "fr"),
-        ])
+        let block = TextBlock(
+            index: 0, text: text,
+            languageRuns: [
+                LanguageRun(range: TextSpan(start: 5, end: 100), language: "en"),
+                LanguageRun(range: TextSpan(start: 10, end: 14), language: "fr"),
+            ])
         let all = TextSpan(start: 0, end: text.utf16.count)
         #expect(SpeechPlanner.runs(in: all, of: block, language: "de").map(\.language) == ["de", "en", "fr", "en"])
-        let british = TextBlock(index: 0, text: text, languageRuns: [
-            LanguageRun(range: TextSpan(start: 5, end: 9), language: "en-GB"),
-        ])
+        let british = TextBlock(
+            index: 0, text: text,
+            languageRuns: [
+                LanguageRun(range: TextSpan(start: 5, end: 9), language: "en-GB")
+            ])
         #expect(SpeechPlanner.runs(in: all, of: british, language: "en") == [LanguageRun(range: all, language: "en")])
     }
 
@@ -100,9 +105,11 @@ import Testing
     @Test func isDeterministic() {
         let text = "Er sagte: Good morning. Dann ging er. Und kam wieder."
         let blocks = (0..<40).map {
-            TextBlock(index: $0, text: text, languageRuns: [
-                LanguageRun(range: span(of: "Good morning", in: text), language: "en"),
-            ])
+            TextBlock(
+                index: $0, text: text,
+                languageRuns: [
+                    LanguageRun(range: span(of: "Good morning", in: text), language: "en")
+                ])
         }
         let first = parts(blocks, target: 500), second = parts(blocks, target: 500)
         #expect(first.map(\.segments) == second.map(\.segments))

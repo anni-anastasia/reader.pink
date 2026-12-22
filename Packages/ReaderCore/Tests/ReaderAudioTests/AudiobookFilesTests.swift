@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Testing
+
 @testable import ReaderAudio
 
 private let fixtures = URL(filePath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
@@ -164,7 +165,8 @@ private func writeTone(to url: URL, sampleRate: Double = 22_050) throws {
     let file = try AVAudioFile(forWriting: url, settings: settings)
     let count = AVAudioFrameCount(sampleRate)
     guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: count),
-          let data = buffer.floatChannelData else { throw CocoaError(.fileWriteUnknown) }
+        let data = buffer.floatChannelData
+    else { throw CocoaError(.fileWriteUnknown) }
     buffer.frameLength = count
     for index in 0..<Int(count) { data[0][index] = 0.5 * sin(Float(index) * 2 * .pi * 441 / Float(sampleRate)) }
     try file.write(from: buffer)

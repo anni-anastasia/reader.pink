@@ -167,9 +167,11 @@ struct SourceFile: Sendable {
         // The album artist is the author where the artist is the narrator.
         file.author = await text(in: all, [.iTunesMetadataAlbumArtist, .id3MetadataBand])
         if file.author == nil {
-            file.author = await text(in: common, [
-                .commonIdentifierArtist, .commonIdentifierAuthor, .commonIdentifierCreator,
-            ])
+            file.author = await text(
+                in: common,
+                [
+                    .commonIdentifierArtist, .commonIdentifierAuthor, .commonIdentifierCreator,
+                ])
         }
         for item in AVMetadataItem.metadataItems(from: common, filteredByIdentifier: .commonIdentifierArtwork) {
             if let data = try? await item.load(.dataValue), !data.isEmpty {
@@ -189,9 +191,10 @@ struct SourceFile: Sendable {
         var groups = (try? await asset.loadChapterMetadataGroups(bestMatchingPreferredLanguages: languages)) ?? []
         if groups.isEmpty {
             for locale in (try? await asset.load(.availableChapterLocales)) ?? [] where groups.isEmpty {
-                groups = (try? await asset.loadChapterMetadataGroups(
-                    withTitleLocale: locale, containingItemsWithCommonKeys: []
-                )) ?? []
+                groups =
+                    (try? await asset.loadChapterMetadataGroups(
+                        withTitleLocale: locale, containingItemsWithCommonKeys: []
+                    )) ?? []
             }
         }
         var chapters: [Chapter] = []
@@ -227,7 +230,8 @@ struct SourceFile: Sendable {
     /// ID3 has "3" or "3/12". iTunes has big-endian 16-bit words: 0, number, count.
     static func parseNumber(string: String?, data: Data?) -> Int? {
         if let string, let first = string.split(separator: "/").first,
-           let value = Int(first.trimmingCharacters(in: .whitespaces)) {
+            let value = Int(first.trimmingCharacters(in: .whitespaces))
+        {
             return value
         }
         guard let data, data.count >= 4 else { return nil }

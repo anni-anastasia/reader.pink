@@ -52,7 +52,7 @@ struct ChapterParser {
         var head = ""
         for node in root.descendants("link") + root.descendants("style") {
             if node.name == "style" {
-                head += "<style>\(escape(node.children.first?.text ?? ""))</style>\n"
+                head += "<style>\(escape(PublisherCSS.scalable(node.children.first?.text ?? "")))</style>\n"
             } else if node.attributes["rel"]?.lowercased().contains("stylesheet") == true,
                 node.attributes["rel"]?.lowercased().contains("alternate") != true,
                 let href = node.attributes["href"]

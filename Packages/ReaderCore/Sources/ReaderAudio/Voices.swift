@@ -76,11 +76,12 @@ public enum VoiceCatalog {
 
 extension Voice {
     init(system voice: AVSpeechSynthesisVoice) {
-        let quality: VoiceQuality = switch voice.quality {
-        case .premium: .premium
-        case .enhanced: .enhanced
-        default: .basic
-        }
+        let quality: VoiceQuality =
+            switch voice.quality {
+            case .premium: .premium
+            case .enhanced: .enhanced
+            default: .basic
+            }
         self.init(id: voice.identifier, name: voice.name, language: voice.language, quality: quality)
     }
 }

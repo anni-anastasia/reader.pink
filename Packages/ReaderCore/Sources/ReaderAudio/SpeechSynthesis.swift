@@ -75,11 +75,12 @@ final class UtteranceRun: NSObject, AVSpeechSynthesizerDelegate, Sendable {
             state.idleTicks = 0
             for marker in markers where marker.mark == .word && marker.textRange.location != NSNotFound {
                 let range = marker.textRange
-                state.audio.markers.append(.init(
-                    range: TextSpan(start: range.location, end: range.location + range.length),
-                    arrival: state.audio.samples.count,
-                    offset: Int(clamping: marker.byteSampleOffset)
-                ))
+                state.audio.markers.append(
+                    .init(
+                        range: TextSpan(start: range.location, end: range.location + range.length),
+                        arrival: state.audio.samples.count,
+                        offset: Int(clamping: marker.byteSampleOffset)
+                    ))
             }
         }
     }
@@ -92,12 +93,14 @@ final class UtteranceRun: NSObject, AVSpeechSynthesizerDelegate, Sendable {
 
     /// Successful end.
     func complete() {
-        finish(.success(state.withLock { state in
-            var audio = state.audio
-            // Markers come in bytes, and can come before the first buffer tells the format.
-            for index in audio.markers.indices { audio.markers[index].offset /= state.bytesPerFrame }
-            return audio
-        }))
+        finish(
+            .success(
+                state.withLock { state in
+                    var audio = state.audio
+                    // Markers come in bytes, and can come before the first buffer tells the format.
+                    for index in audio.markers.indices { audio.markers[index].offset /= state.bytesPerFrame }
+                    return audio
+                }))
     }
 
     /// The first call wins, later ones do nothing.

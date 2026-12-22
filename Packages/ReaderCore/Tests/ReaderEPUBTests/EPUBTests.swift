@@ -244,3 +244,13 @@ struct Fixture {
             !FileManager.default.fileExists(atPath: importer.booksDirectory.appendingPathComponent("escaped.txt").path))
     }
 }
+
+@Test(arguments: [
+    ("p{font-size:12px;color:#123}", "p{font-size:0.75rem;color:#123}"),
+    ("p { FONT-SIZE : 12pt !important }", "p { FONT-SIZE : 1rem !important }"),
+    ("a{font: italic 16px/20px Georgia}", "a{font: italic 1rem/20px Georgia}"),
+    ("b{font-size:medium} i{font-size:1.2em}", "b{font-size:1rem} i{font-size:1.2em}"),
+    ("@font-face{font-family:x12px;src:url(a12px.ttf)}", "@font-face{font-family:x12px;src:url(a12px.ttf)}"),
+]) func publisherFontSizesBecomeRelative(css: String, expected: String) {
+    #expect(PublisherCSS.scalable(css) == expected)
+}

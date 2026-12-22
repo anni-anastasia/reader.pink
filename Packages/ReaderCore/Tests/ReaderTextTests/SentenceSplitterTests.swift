@@ -95,9 +95,10 @@ import Testing
     func splitsEnglish(sentences: [String]) { #expect(split(sentences.joined(separator: " "), "en") == sentences) }
 
     @Test func splitsAtNewlines() {
-        #expect(split("Über allen Gipfeln\nist Ruh,\n\n in allen Wipfeln ") == [
-            "Über allen Gipfeln", "ist Ruh,", "in allen Wipfeln",
-        ])
+        #expect(
+            split("Über allen Gipfeln\nist Ruh,\n\n in allen Wipfeln ") == [
+                "Über allen Gipfeln", "ist Ruh,", "in allen Wipfeln",
+            ])
         #expect(split("Prof.\nDr.") == ["Prof.", "Dr."])
     }
 
@@ -109,8 +110,9 @@ import Testing
         #expect(split(".") == ["."])
         #expect(split("“") == ["“"])
         #expect(split("Wort") == ["Wort"])
-        #expect(split("alles klein. ganz ohne große. wirklich.").joined(separator: " ")
-            == "alles klein. ganz ohne große. wirklich.")
+        #expect(
+            split("alles klein. ganz ohne große. wirklich.").joined(separator: " ")
+                == "alles klein. ganz ohne große. wirklich.")
     }
 
     /// Random mixtures of the awkward characters must never break the invariants.
