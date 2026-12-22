@@ -196,17 +196,22 @@ final class PartWriter {
 
     var time: Double { Double(frames) / format.sampleRate }
 
-    init(url: URL, sampleRate: Double) throws {
-        let settings: [String: Any] = [
+    /// Mono AAC with 64 kbps, about 30 MB per hour. docs/PLAN.md compares other formats.
+    static func settings(sampleRate: Double) -> [String: Any] {
+        [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
             AVSampleRateKey: sampleRate,
             AVNumberOfChannelsKey: 1,
             // The encoder rejects 64 kbps at low sample rates.
             AVEncoderBitRateKey: sampleRate >= 22_050 ? 64_000 : Int(sampleRate * 2),
         ]
+    }
+
+    init(url: URL, sampleRate: Double) throws {
         do {
             file = try AVAudioFile(
-                forWriting: url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false
+                forWriting: url, settings: Self.settings(sampleRate: sampleRate), commonFormat: .pcmFormatFloat32,
+                interleaved: false
             )
         } catch {
             throw SpeechError.writeFailed(error.localizedDescription)

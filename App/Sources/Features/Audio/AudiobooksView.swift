@@ -70,6 +70,7 @@ struct AudiobookDetailView: View {
     @State private var item: Audiobook?
     @State private var tracks: [AudioTrack] = []
     @State private var books: [Book] = []
+    @State private var size = 0
     @State private var exported: ExportedFiles?
     @State private var exportProgress: Double?
     @State private var showsPlayer = false
@@ -106,6 +107,11 @@ struct AudiobookDetailView: View {
                             ForEach(books) { Text(verbatim: $0.title).tag(EntityID?.some($0.id)) }
                         }
                     }
+                    if size > 0 {
+                        LabeledContent("audio.size") {
+                            Text(verbatim: size.formatted(.byteCount(style: .file))).monospacedDigit()
+                        }
+                    }
                 }
                 Section("player.chapters") {
                     ForEach(tracks) { track in
@@ -140,11 +146,13 @@ struct AudiobookDetailView: View {
         .navigationTitle(Text(verbatim: item?.title ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showsPlayer) { PlayerView() }
-        .sheet(item: $exported) { ShareSheet(urls: $0.urls) }
+        .sheet(item: $exported, onDismiss: AppFiles.removeExports) { ShareSheet(urls: $0.urls) }
         .task(id: env.revision) {
             item = try? await env.audio.audiobook(id: audiobookId)
             tracks = (try? await env.audio.tracks(audiobookId: audiobookId)) ?? []
             books = (try? await env.library.books()) ?? []
+            let (files, id) = (env.files, audiobookId)
+            size = await Task.detached { files.audioSize(id) }.value
         }
     }
 
@@ -167,9 +175,9 @@ struct AudiobookDetailView: View {
         Task {
             await env.perform {
                 defer { exportProgress = nil }
-                let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "export", isDirectory: true)
-                try? FileManager.default.removeItem(at: directory)
+                defer { if exported == nil { AppFiles.removeExports() } }
+                let directory = AppFiles.exports
+                AppFiles.removeExports()
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 let ready = tracks.filter(\.isReady)
                 var urls: [URL] = []

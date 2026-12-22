@@ -110,6 +110,7 @@ audio.resumeGeneration	Continue Generation	Erzeugung fortsetzen
 audio.regenerate	Generate Again	Neu erzeugen
 audio.export	Export as M4A	Als M4A exportieren
 audio.exporting	Exporting…	Wird exportiert …
+audio.size	Storage used	Belegter Speicher
 audio.linkedBook	Linked book	Verknüpftes Buch
 audio.linkedBook.none	None	Keins
 audio.error.noVoice	No voice for %@ is installed on this iPhone.	Auf diesem iPhone ist keine Stimme für %@ installiert.

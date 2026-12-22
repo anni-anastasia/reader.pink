@@ -359,6 +359,23 @@
         }
       }
     },
+    "audio.size": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage used"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belegter Speicher"
+          }
+        }
+      }
+    },
     "audio.title": {
       "extractionState": "manual",
       "localizations": {

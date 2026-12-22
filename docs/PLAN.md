@@ -67,7 +67,22 @@ The test (`VoiceTest`, `Transcriber`, `SpeechQuality`) stops when the app leaves
 Rejected: Kyutai Pocket TTS with FluidAudio's German model (19 % errors on 18 test sentences, repeated and dropped words), Piper and everything else needing espeak-ng (GPL), Kokoro (no official German), XTTS, F5, and Phonon 40m (non-commercial). Not tested: Chatterbox.
 - A generated chapter is a list of parts, each an M4A plus word times. Finished parts survive pausing and relaunching. Parts are planned again if pronunciation or language moved their boundaries.
 - Background generation: `BGContinuedProcessingTask` on iOS 26+; earlier versions get a short grace period and continue when the app is opened. iOS may end the task at any time and also when progress looks stuck, so progress is reported per block (`RenderProgress`) and every return to the app asks for a new task. `generation.log` in the app's data records starts, stops, and reasons.
+- Exports are encoded again with the settings of the parts (`PartWriter.settings`). Passing the parts through fails with error -11838, and Apple's M4A preset gave 32 kbps at 24 kHz but 256 kbps at 48 kHz. The copies are deleted when the share sheet closes and at launch.
+- Core ML keeps compiled voices in `Library/Caches/<bundle id>/com.apple.e5rt.e5bundlecache`, 56 MB per set. It seems to find them by the app's path, which changes with every installation: a phone had five sets (282 MB) after a day of development. `ModelCache` deletes them at launch if the path has changed.
 - Deleting a book keeps its audiobooks; finished chapters stay playable.
+
+### Audio format (2026-12-22, 164 s from the speech server, 24 kHz, Apple's encoders on a Mac)
+Decision: AAC-LC, mono, 64 kbps, 0.6 GB for 20 hours. The error is the mean difference of the spectrum from the original, nobody has compared them by ear.
+
+| Format | Real bitrate | 20 hours | Error 0–4 / 4–8 / 8–12 kHz |
+|---|---|---|---|
+| AAC 64 | 66 kbps | 0.59 GB | 1.0 / 1.8 / 2.1 dB |
+| AAC 48 | 50 kbps | 0.45 GB | 1.8 / 3.1 / 3.4 dB |
+| AAC 32 | 34 kbps | 0.31 GB | 3.0 / 4.5 / 10.7 dB |
+| HE-AAC 32 | 33 kbps | 0.30 GB | 2.1 / 5.6 / 5.5 dB |
+| Opus "48" / "24" | 55 / 33 kbps | 0.49 / 0.30 GB | 1.6 / 3.0 / 2.5 and 3.1 / 4.8 / 4.4 dB |
+
+If books ever have to be smaller, HE-AAC 32 is the candidate: same length, no shift in time, still .m4a. Apple's Opus encoder misses the requested bitrate by up to 63 % and only wrote .caf; for xHE-AAC there is no encoder.
 
 ## Status
 Done: import, library, collections, all reading modes, bookmarks, highlights, notes, search, speed reading, audiobook import, player, generation, read-along, pronunciation, export, English and German.

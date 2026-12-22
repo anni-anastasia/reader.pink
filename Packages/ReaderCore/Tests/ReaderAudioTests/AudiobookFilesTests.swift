@@ -128,6 +128,30 @@ private let fixtures = URL(filePath: #filePath).deletingLastPathComponent().appe
         #expect((levels.min() ?? 0) > 0.1, "min \(levels.min() ?? 0)")
     }
 
+    /// The voices speak at 22.05, 24, and 44.1 kHz.
+    @Test(arguments: [22_050.0, 24_000, 44_100]) func exportKeepsTheQuality(sampleRate: Double) async throws {
+        let directory = try TemporaryDirectory()
+        let parts = (0..<4).map { directory.file("\($0).m4a") }
+        var random = GaussianNoise(seed: 1)
+        for url in parts {
+            _ = try await PartWriter.write(to: url, sampleRate: sampleRate) {
+                try $0.append((0..<Int(5 * sampleRate)).map { _ in random.next() * 0.1 }, sampleRate: sampleRate)
+                return []
+            }
+        }
+        let url = directory.file("export.m4a")
+        try await AudioComposer.export(
+            parts: parts, title: "", album: "", author: "", trackNumber: 1, trackCount: 1, to: url
+        )
+        let audio = try TestAudio(url)
+        #expect(audio.sampleRate == sampleRate && audio.channels == 1 && abs(audio.duration - 20) < 0.01)
+        func rate(_ url: URL) async throws -> Float {
+            try await AVURLAsset(url: url).loadTracks(withMediaType: .audio)[0].load(.estimatedDataRate)
+        }
+        let (before, after) = (try await rate(parts[0]), try await rate(url))
+        #expect((55_000...75_000).contains(before) && abs(after / before - 1) < 0.1, "\(before) → \(after) bit/s")
+    }
+
     @Test func joinsDifferentFormats() async throws {
         let directory = try TemporaryDirectory()
         let parts = [directory.file("a.m4a"), directory.file("b.m4a")]

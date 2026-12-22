@@ -329,6 +329,7 @@ private final class ParallelRenderer: PartRendering {
             title: track.title, album: item.title, author: item.author, trackNumber: 1, trackCount: 3, to: out)
         let duration = try await AVURLAsset(url: out).load(.duration).seconds
         #expect(abs(duration - track.duration) < 0.5)
+        #expect(env.files.audioSize(item.id) > 1000 && env.files.audioSize("missing") == 0)
     }
 
     @Test func voiceTestMeasuresAndSaves() async throws {

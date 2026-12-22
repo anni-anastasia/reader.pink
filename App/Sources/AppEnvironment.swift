@@ -47,6 +47,14 @@ final class AppEnvironment {
         #if DEBUG
             if DebugLaunch.importPath != nil { return try DebugLaunch.environment() }
         #endif
+        // Before anything loads a voice.
+        if let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+            let bundleId = Bundle.main.bundleIdentifier
+        {
+            ModelCache.removeStale(
+                in: caches.appendingPathComponent(bundleId), appPath: Bundle.main.bundlePath, defaults: .standard)
+        }
+        AppFiles.removeExports()
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         ).appendingPathComponent("reader.pink", isDirectory: true)
@@ -206,6 +214,21 @@ struct AppFiles: Sendable {
     }
     func removeBook(_ id: EntityID) { try? FileManager.default.removeItem(at: bookDirectory(id)) }
     func removeAudio(_ id: EntityID) { try? FileManager.default.removeItem(at: audioDirectory(id)) }
+
+    /// Bytes on disk, including the cover.
+    func audioSize(_ id: EntityID) -> Int {
+        let content = try? FileManager.default.contentsOfDirectory(
+            at: audioDirectory(id), includingPropertiesForKeys: [.fileSizeKey])
+        return (content ?? []).reduce(0) {
+            $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
+
+    /// Copies for the share sheet. They are as large as the audiobook, so they go as soon as it closes.
+    static var exports: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("export", isDirectory: true)
+    }
+    static func removeExports() { try? FileManager.default.removeItem(at: exports) }
 
     static func isEPUB(_ url: URL) -> Bool { url.pathExtension.lowercased() == "epub" }
     static func isDirectory(_ url: URL) -> Bool {
